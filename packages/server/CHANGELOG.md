@@ -1,5 +1,13 @@
 # @ts-pf/server
 
+## 1.9.0
+
+### Patch Changes
+
+- Updated dependencies [[`7c1f077`](https://github.com/amsof/ts-pf/commit/7c1f0772af7acbf0e262641c4a4e3f939fd0ecca)]:
+  - @ts-pf/contract@1.9.0
+  - @ts-pf/protocol@1.9.0
+
 ## 1.8.1
 
 ### Patch Changes
