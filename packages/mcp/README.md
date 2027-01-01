@@ -10,7 +10,7 @@ npm i @ts-pf/mcp @modelcontextprotocol/server   # the SDK peer is only needed fo
 
 Three entries:
 
-- `@ts-pf/mcp/meta`: `mcp({ effect, description, aliases })`, dependency-free, safe in contract files.
+- `@ts-pf/mcp/meta`: `mcp({ effect, retryKey, description, aliases })`, dependency-free, safe in contract files.
 - `@ts-pf/mcp`: the toolkit (`createToolkit`, `all`, `bindTools`, `audit`, and the host search factories `bm25Search` / `denseSearch` / `hybridSearch`). Depends on `@ts-pf/contract`, `@ts-pf/docs`, `@ts-pf/server`, `@ts-pf/protocol`.
 - `@ts-pf/mcp/sdk`: `createMcpFactory`, a per-request `McpServer` factory. Optional peer **`@modelcontextprotocol/server` >=2.3.0 <3**; keep one copy of it in the app (two copies break `createMcpHandler`'s `instanceof McpServer` check with an HTTP 500).
 
@@ -66,6 +66,43 @@ export const factory = createMcpFactory(tools, {
 Builder methods: `.describe(text)`, `.effect('read' | 'write' | 'destructive')`, `.inject({ key: fn })` (hidden from the model, filled per call; injected values win over anything the model sends under that key), `.input(schema, map)` (a new model input; exclusive with `.inject`), `.output(map)` / `.output(schema, map)` (mappers get `{ context, info, call }`, `call` a typed client for joins; `outputSchema` and `structuredContent` only with an object-root schema, and results are then checked: a mismatch is `INTERNAL` to the model, with the issues logged), `.errors({ CODE: fn })` (next-step text for declared codes only; `fn` gets `{ data, message, context }`), `.examples([...])` (appended to the description, and returned by host discovery at `detail: 'full'`), `.visible((info) => boolean)` (per-caller lists, below), `.scopes([...])` (OAuth step-up, below). `tk.$tool({ description, effect, input, run, visible?, scopes? })` is a composite tool over `call`.
 
 `all(node, { effect, tags, exclude, inject, visible, scopes })` makes default tools for a node (`effect` is one effect or an array; `tags` keeps tools with any listed tag; `exclude` takes tools or whole nodes); each `inject` key goes only to tools whose input has it (union and intersection / `allOf` members included; a record, loose, or catchall input takes every key), and a typo or a type conflict is a compile error naming the field. A key must be a declared field of some selected input (a record's index signature does not count, so it cannot hide a typo); to inject into an input that is only a record, use `.inject()` on that tool (it accepts any key there, so spell it carefully). At runtime `all()` throws on such an undeclared key, and when `inject` is set and it cannot read a selected input's keys (no JSON Schema, or a recursive `$ref` member); exclude that procedure and bind it with `.input(schema, map)` (or `.inject()`). `tags` and `docs({ hidden: true })` filter in the types too when the contract writes them as literals (`docs({ tags: ['billing'] })`); a widened value (a `string[]` variable) keeps the tool in the type, and `$coverage` still checks at runtime.
+
+## Calls that arrive twice
+
+Write tools must expect a repeated call. When a response is lost, an MCP client sends the call again under a new request id, and a model that got no answer may try again too. Nothing in MCP says that the two are one.
+
+What tells them apart from two separate calls is an input field the caller repeats: an id for the new thing. The procedure stores the thing under that id, and answers a second call with what the first one made. Name the field with `retryKey`, and say in its description what to do with it:
+
+```ts
+import { procedure } from '@ts-pf/contract'
+import { docs } from '@ts-pf/docs'
+import { mcp } from '@ts-pf/mcp/meta'
+import { z } from 'zod'
+
+export const postMessage = procedure
+  .input(
+    z.object({
+      id: z
+        .uuid()
+        .describe(
+          "A UUID you make for the new message. If you don't hear back, send the same one again: nothing is posted twice.",
+        ),
+      text: z.string(),
+    }),
+  )
+  .meta({
+    ...docs({ description: 'Post a message' }),
+    ...mcp({ effect: 'write', retryKey: 'id' }),
+  })
+```
+
+- A write or destructive tool is then listed with `idempotentHint: true`, and `audit()` reports an error when the model isn't asked for the field: hidden with `.inject()`, left out of an `.input()` schema or renamed there, optional, or misspelled. On a read tool it does nothing.
+- Behind a host, `call_*` stands for many tools and carries no hint; `audit()` still checks the tools inside. It can't check a `$tool` composite, which has no contract meta: take the id as an input there too.
+- `createMcpFactory(app, …)` builds its tools itself. To audit them: `audit([tk.$toolset({ tools: all(tk) })])`, with `tk = createToolkit(contract)`.
+- **Never make the id in `.inject()`.** It runs once per call, so each repeat gets a new id and the work is done twice. Inject what is the same for every call, such as the tenant.
+- `retryKey` does not remove duplicates. The handler does. It looks the id up among what the caller may see, and refuses an id that belongs to someone else or comes with other content: the caller chose it, so answering any known id would hand out other people's data.
+- When a model can't make the id (your ids are ordered, or the call can't be taken back), hand it out: a read tool answers who the message goes to and the id to send it with, and the write tool takes that id.
+- A model that makes a new id for the same words still acts twice. Deriving the id from the content would stop that, and would also stop an honest second message with the same words.
 
 ## Tool hosts
 
@@ -262,7 +299,7 @@ export const tools = bindTools(planetsMcp, { app, context: () => ({ db }) })
 
 Call pipeline options live on the executor: `bindTools(toolset, { app, context, interceptors?, validation?, onError?, maxResultChars?, search?, visible? })` or `bindTools(toolset, { client, context?, onError?, maxResultChars?, search? })` (`client` may be `(info) => client`; `context` is required when the toolkit's `$context<C>()` type has required keys). `createMcpFactory(app, …)` takes the same options except `search` and `visible` (it builds no hosts), plus `name`, `version`, `instructions`, `listTtlMs` (the `tools/list` cache hint, default 0); `createMcpFactory(tools, …)` takes only those four. `validation: { output: true }` checks and strips what handlers return, as on `FetchHandler`. Unknown throws become `INTERNAL: Internal server error`. `onError(error, info)` receives every tool error (and failed host searches); without it, unknown throws and `INTERNAL` errors are logged with `console.error`, like `FetchHandler` (`isUnexpectedError` from `@ts-pf/protocol` is that filter, for a custom `onError`). Text results are cut at `maxResultChars` (default 25,000).
 
-`audit(toolsets, { maxTools?, maxNameLength?, missingDescription? })` returns `AuditFinding[]` (`{ level, tool, message }`) for CI: missing descriptions (`missingDescription`, default `'error'`), unclassified tools, schema roots, more than `maxTools` (15) listed tools, and names over `maxNameLength` (60) characters or outside the MCP name charset.
+`audit(toolsets, { maxTools?, maxNameLength?, missingDescription? })` returns `AuditFinding[]` (`{ level, tool, message }`) for CI: missing descriptions (`missingDescription`, default `'error'`), unclassified tools, a `retryKey` the model is not asked for, schema roots, more than `maxTools` (15) listed tools, and names over `maxNameLength` (60) characters or outside the MCP name charset.
 
 ## Clients
 

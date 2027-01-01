@@ -23,11 +23,12 @@ describe('expose()', () => {
       effect: 'read',
       description: 'The books.',
       tags: ['shelf'],
+      retryKey: 'id',
       aliases: ['library'],
     })
     expect(meta).toEqual({
       ...docs({ description: 'The books.', tags: ['shelf'] }),
-      ...mcp({ effect: 'read', aliases: ['library'] }),
+      ...mcp({ effect: 'read', retryKey: 'id', aliases: ['library'] }),
       access: { scope: 'books:read' },
     })
     expect(getDocs(meta)?.description).toBe('The books.')

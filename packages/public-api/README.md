@@ -112,6 +112,10 @@ A procedure needs exactly one scope. The package checks it in both doors, around
 
 A scope says what the person allowed the _app_. What the _person_ may do is still your handlers' job.
 
+## Calls that arrive twice
+
+A caller that lost the answer sends the call again, over either door. Give a procedure that adds or sends something a required id in its input, have the handler answer a known id with what it made before (looked up among the caller's own; refuse one that is someone else's), and name the field: `expose({ …, effect: 'write', retryKey: 'id' })`. Run `audit([toolset])` from `@ts-pf/mcp` in a test: it fails when a procedure's tool hides that field from the model. Without a toolset of your own, audit the same default tools: `audit([tk.$toolset({ tools: all(tk) })])`, with `tk = createToolkit(contract)`. Composite tools are not checked. Why, and what to do when a model can't make the id: [`@ts-pf/mcp`, "Calls that arrive twice"](../mcp/README.md#calls-that-arrive-twice).
+
 ## Answers
 
 Every output is checked against the contract, in both doors: a field it does not name is left out, and an answer that breaks it is a 500 that `onError` gets. On `/v1`, `context.resHeaders` (`ResponseHeadersPlugin`) sets a response header, such as `Retry-After`; over `/mcp` there is none.
@@ -130,6 +134,7 @@ export const call = (options: {
   scope: Scope
   effect: 'read' | 'write'
   description: string
+  retryKey?: string
   sends?: 'message'
 }) =>
   procedure.errors({ RATE_LIMITED: { status: 429 } }).meta({
@@ -137,10 +142,41 @@ export const call = (options: {
       scope: options.scope,
       effect: options.effect,
       description: options.description,
+      ...(options.retryKey && { retryKey: options.retryKey }),
     }),
     sends: options.sends,
   })
 ```
+
+- **Refused tokens**: every unknown token reaches `verifyToken`, and so your database. Limit them per address around `fetch`, which needs a store and so is yours:
+
+```ts
+import type { PublicApi } from '@ts-pf/public-api'
+
+declare const api: PublicApi
+declare const refused: {
+  isFull(address: string): Promise<boolean>
+  count(address: string): Promise<void>
+}
+
+export async function limited(request: Request, address: string) {
+  const { pathname } = new URL(request.url)
+  const isCall = pathname === '/mcp' || pathname.startsWith('/v1/')
+  // No token: a 401 that looks nothing up, and how an AI app finds the sign-in.
+  if (!isCall || !request.headers.has('authorization')) return api.fetch(request)
+  if (await refused.isFull(address)) {
+    return new Response('Too Many Requests', {
+      status: 429,
+      headers: { 'retry-after': '60' },
+    })
+  }
+  const response = await api.fetch(request)
+  if (response?.status === 401) await refused.count(address)
+  return response
+}
+```
+
+Set it high, such as 1,200 a minute. Claude and ChatGPT call for many people from a few addresses, an expired token is refused too, and a full window holds back the good tokens of that address. Limit only these two addresses: the sign-in must stay open, or an app can't renew the token that was refused. A 401 error of your own in the contract would be counted too, so don't declare one.
 
 - **Around every call** of both doors: `interceptors` (retries, tracing), outside the scope check. Middleware (`.use()`) runs inside it.
 - **Tools that differ from the procedures**: pass `mcp: { toolset }`, built with [`@ts-pf/mcp`](../mcp/README.md) (`createToolkit(contract).$context<Ctx>()`): better texts, hosts, injected values, tools of your own. Keep `$coverage` so that a new procedure fails the type check until it has a tool.
@@ -150,12 +186,12 @@ export const call = (options: {
 
 ## Changing the contract
 
-Commit `spec.catalog` and `spec.openapi(url)` to a file, and fail a test when they are stale. `diffCatalog` from [`@ts-pf/codegen`](../codegen/README.md) tells a breaking change from a safe one: raise MINOR for a safe change and MAJOR for a breaking one. A new MAJOR moves the path, so serve the old one beside it with a second `createPublicApi` until nobody calls it. `/mcp` has no version: an app reads the tools again each time it connects.
+Commit `spec.catalog` and `spec.openapi(url)` to a file, and fail a test when they are stale. Keep the files in the package that tests them. If they are elsewhere, name them in that test's cache inputs (Turborepo: `"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/api/**"]`), or a change to the files alone gets a cached pass. `diffCatalog` from [`@ts-pf/codegen`](../codegen/README.md) tells a breaking change from a safe one: raise MINOR for a safe change and MAJOR for a breaking one. A new MAJOR moves the path, so serve the old one beside it with a second `createPublicApi` until nobody calls it. `/mcp` has no version: an app reads the tools again each time it connects.
 
 ## API
 
 - `@ts-pf/public-api/meta`
-  - `expose({ scope, effect, description, summary?, tags?, deprecated?, hidden?, aliases? })` → meta for `.meta()`.
+  - `expose({ scope, effect, description, summary?, tags?, deprecated?, hidden?, retryKey?, aliases? })` → meta for `.meta()`.
   - `scopeOf(meta)` → the scope, or `undefined`. `ACCESS_KEY` is its meta key, `'access'`.
 - `@ts-pf/public-api`
   - `publicApiSpec(contract, { title, name, version, description, scopes, codes?, openapi? })` → `PublicApiSpec`: `{ contract, title, name, version, scopes, codes, prefix, catalog, openapi(url) }`. Streams are refused: a public API answers with JSON.

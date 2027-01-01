@@ -15,13 +15,18 @@ export type ExposeOptions = {
   deprecated?: boolean
   /** Left out of the documents and the tools. A call still works, with its scope. */
   hidden?: boolean
+  /** The input field that makes a repeated call safe: the same value again adds nothing. */
+  retryKey?: string
   /** Extra search words for a tool host. */
   aliases?: readonly string[]
 }
 
+/** The options `mcp()` takes; the rest, but `scope`, are `docs()`'s. */
+type McpOptions = Pick<ExposeOptions, 'effect' | 'retryKey' | 'aliases'>
+
 type Exposed<M extends ExposeOptions> = {
-  docs: Omit<M, 'scope' | 'effect' | 'aliases'>
-  mcp: Pick<M, Extract<keyof M, 'effect' | 'aliases'>>
+  docs: Omit<M, 'scope' | keyof McpOptions>
+  mcp: Pick<M, Extract<keyof M, keyof McpOptions>>
   access: Pick<M, 'scope'>
 }
 
@@ -30,10 +35,14 @@ type Exposed<M extends ExposeOptions> = {
  * and its scope in one. Safe in contract files: it imports nothing.
  */
 export function expose<const M extends ExposeOptions>(options: M): Exposed<M> {
-  const { scope, effect, aliases, ...docs } = options as ExposeOptions
+  const { scope, effect, retryKey, aliases, ...docs } = options as ExposeOptions
   return {
     docs,
-    mcp: aliases === undefined ? { effect } : { effect, aliases },
+    mcp: {
+      effect,
+      ...(retryKey === undefined ? {} : { retryKey }),
+      ...(aliases === undefined ? {} : { aliases }),
+    },
     [ACCESS_KEY]: { scope },
   } as unknown as Exposed<M>
 }

@@ -54,7 +54,20 @@ export function isHidden(spec: ToolSpec): boolean {
   return getDocs(contractMeta(spec))?.hidden === true
 }
 
-export function annotationsFor(effect: McpEffect): McpToolAnnotations {
+export function retryKeyOf(spec: ToolSpec): string | undefined {
+  return mcpMeta(spec)?.retryKey
+}
+
+/** `repeatable`: the model is asked for the tool's retry key. */
+export function annotationsFor(
+  effect: McpEffect,
+  repeatable: boolean,
+): McpToolAnnotations {
   if (effect === 'read') return { readOnlyHint: true }
-  return { readOnlyHint: false, destructiveHint: effect === 'destructive' }
+  const annotations: McpToolAnnotations = {
+    readOnlyHint: false,
+    destructiveHint: effect === 'destructive',
+  }
+  if (repeatable) annotations.idempotentHint = true
+  return annotations
 }

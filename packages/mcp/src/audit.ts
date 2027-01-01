@@ -37,8 +37,8 @@ function listedHostNames(key: string, host: HostSpec): string[] {
 }
 
 /**
- * Runtime lint for CI: descriptions, classification, schema roots, toolset
- * size, and names. Coverage is `$coverage`'s job, not this one's.
+ * Runtime lint for CI: descriptions, classification, retry keys, schema
+ * roots, toolset size, and names. Coverage is `$coverage`'s job, not this one's.
  */
 export function audit(
   toolsets: readonly AnyToolset[],
