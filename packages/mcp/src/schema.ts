@@ -116,6 +116,23 @@ function inputKeys(schema: JsonSchema): InputKeys | undefined {
   return { keys: [...keys], open }
 }
 
+/** Whether every input that fits `schema` has the top-level `key`. */
+export function requiresKey(schema: JsonSchema, key: string): boolean {
+  if (Array.isArray(schema.required) && schema.required.includes(key)) {
+    return true
+  }
+  const requiredBy = (member: unknown) =>
+    isObject(member) && requiresKey(member, key)
+  const { allOf, anyOf, oneOf } = schema
+  return (
+    (Array.isArray(allOf) && allOf.some(requiredBy)) ||
+    [anyOf, oneOf].some(
+      (union) =>
+        Array.isArray(union) && union.length > 0 && union.every(requiredBy),
+    )
+  )
+}
+
 /** Removes `keys` from the properties and `required` of the root and every union / `allOf` member. */
 function withoutKeys(schema: JsonSchema, keys: readonly string[]): JsonSchema {
   const out: JsonSchema = { ...schema }

@@ -8,6 +8,13 @@ export interface McpMeta {
   effect?: McpEffect
   /** Model-facing description; wins over `docs()` description / summary. */
   description?: string
+  /**
+   * The input field that makes a repeated call safe: sent again with the same
+   * value, the procedure adds nothing. The handler keeps that promise; this
+   * tells clients (`idempotentHint`) and lets `audit()` check that the model
+   * is asked for the field.
+   */
+  retryKey?: string
   /** Extra search terms for tool-host discovery. */
   aliases?: readonly string[]
 }

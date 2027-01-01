@@ -205,8 +205,8 @@ packages/mcp/src/
   toolset.ts          $toolset / $host runtime + NameCheck / HostsCheck types (the RouterImplCheck trick)
   coverage.ts         CoverageCheck type + uncoveredPaths runtime ($coverage throws too)
   toolkit.ts          Toolkit type + createToolkit (root $ members)
-  tool-meta.ts        effect / description / tags / aliases / hidden / annotations from spec + contract meta; contractMeta (procedure meta) and NO_META (frozen {} for composites and host tools)
-  schema.ts           model-facing JSON Schema (toJsonSchema, $ref inlining, injected-key removal across union / allOf members, object root; procedureInputKeys → { keys, open } or undefined; issues with levels for audit)
+  tool-meta.ts        effect / retryKey / description / tags / aliases / hidden / annotations from spec + contract meta; contractMeta (procedure meta) and NO_META (frozen {} for composites and host tools)
+  schema.ts           model-facing JSON Schema (toJsonSchema, $ref inlining, injected-key removal across union / allOf members, object root; requiresKey for the retry key; procedureInputKeys → { keys, open } or undefined; issues with levels for audit)
   bound-tool.ts       BoundTool: definition + schema + info (McpToolInfo, for .visible() and calls) computed once per tool
   executor.ts         appExecutor (lookupProcedure + runProcedure; createLocalClient for mapper call) / clientExecutor (static or per-caller client, built once per call; tells a createClient proxy from a factory once)
   call.ts             one call: context → inject / .input map → procedure → .output map + check → result; errors via error-text
