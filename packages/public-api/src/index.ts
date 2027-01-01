@@ -2,6 +2,7 @@ export {
   createPublicApi,
   type PublicApi,
   type PublicApiContext,
+  type PublicApiErrorInfo,
   type PublicApiMcpOptions,
   type PublicApiOptions,
 } from './create-public-api.js'

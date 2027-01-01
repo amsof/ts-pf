@@ -96,17 +96,17 @@ When the handlers need more than the credential, add it to `Ctx` and give `conte
 
 `verifyToken(token)` returns a `Credential` (`{ scopes, clientId?, expiresAt? }` and whatever your handlers need), or `null`.
 
-- Return `null` for a token that is not active, **and for one given out for another address**: this package can't see who a token is for.
+- Return `null` for a token that is not active, **and for one given out for another address**: a token for this API has the resource (audience) `<url>/mcp`, whichever door it is used at. This package can't see it, so your verifier compares it.
 - Throw when you can't tell, for example when the database is away. The answer is then a 500. An app that hears 401 throws its token away.
 - It runs before the body is read, so a stranger learns nothing, not even which procedures exist.
 
-`@hexok/oauth-server`'s access tokens fit as they are. When another server gives out the tokens, name it in `authorizationServers`.
+`@hexok/oauth-server`'s access tokens fit as they are: give its server the `resource` `<url>/mcp`, and it checks that too. When another server gives out the tokens, name it in `authorizationServers`.
 
 ## Scopes
 
 A procedure needs exactly one scope. The package checks it in both doors, around the call, so an app can't forget to:
 
-- `/v1` answers 403 `MISSING_SCOPE` with `data: { scope }`. The documents list it for every procedure, so a contract doesn't declare it.
+- `/v1` answers 403 `MISSING_SCOPE` with `data: { scope }`. The documents list it for every procedure, with the 401, so a contract doesn't declare them.
 - `/mcp` lists only the tools the person allowed. A `$tool` of your own has no procedure and is always listed (unless its own `.visible()` says no); each call it makes is checked.
 - A `hidden` procedure is in no document and no tool list. Calling it still works, with its scope.
 
@@ -128,22 +128,20 @@ export const call = (options: {
   description: string
   sends?: 'message'
 }) =>
-  procedure
-    .errors({ RATE_LIMITED: { status: 429 } })
-    .meta({
-      ...expose({
-        scope: options.scope,
-        effect: options.effect,
-        description: options.description,
-      }),
-      sends: options.sends,
-    })
+  procedure.errors({ RATE_LIMITED: { status: 429 } }).meta({
+    ...expose({
+      scope: options.scope,
+      effect: options.effect,
+      description: options.description,
+    }),
+    sends: options.sends,
+  })
 ```
 
 - **Around every call** of both doors: `interceptors` (retries, tracing), outside the scope check. Middleware (`.use()`) runs inside it.
 - **Tools that differ from the procedures**: pass `mcp: { toolset }`, built with [`@ts-pf/mcp`](../mcp/README.md) (`createToolkit(contract).$context<Ctx>()`): better texts, hosts, injected values, tools of your own. Keep `$coverage` so that a new procedure fails the type check until it has a tool.
 - **Your own error codes**: `codes: { unauthorized, missingScope }` in the spec.
-- **OpenAPI**: `openapi` in the spec takes every option of [`openapi()`](../openapi/README.md) but `info` and `servers`.
+- **OpenAPI**: `openapi` in the spec takes every option of [`openapi()`](../openapi/README.md) but `info` and `servers`, over the defaults `profile: 'codegen'` and `hoist: 'none'`.
 - **CORS, headers, logs**: `fetch` is a plain function; wrap it.
 
 ## Changing the contract
@@ -159,7 +157,7 @@ Commit `spec.catalog` and `spec.openapi(url)` to a file, and fail a test when th
   - `publicApiSpec(contract, { title, name, version, description, scopes, codes?, openapi? })` → `PublicApiSpec`: `{ contract, title, name, version, scopes, codes, prefix, catalog, openapi(url) }`. Streams are refused: a public API answers with JSON.
   - `createPublicApi(app, { spec, url, verifyToken, context, authorizationServers?, interceptors?, onError?, maxBodySize?, mcp? })` → `{ fetch(request): Promise<Response | null> }`.
     - `context({ credential, request })`: the rest of the handlers' context, once per call. Required when there is any.
-    - `onError(error, { request, path })`: every error that becomes an answer. Without it the unexpected ones go to `console.error`; keep that filter with `isUnexpectedError` from `@ts-pf/protocol`.
+    - `onError(error, { request, path, tool? })`: every error behind a failed call, and a throw from `verifyToken` or a tool's `.visible()` (`path` is then empty). A refused token is not reported. Without it the unexpected ones go to `console.error`; keep that filter with `isUnexpectedError` from `@ts-pf/protocol`.
     - `maxBodySize`: bytes, default 1 MiB.
     - `mcp`: `{ toolset?, instructions?, search?, maxResultChars? }`.
-  - Types: `Credential`, `VerifyToken`, `PublicApi`, `PublicApiContext`, `PublicApiOptions`, `PublicApiMcpOptions`, `PublicApiSpec`, `PublicApiSpecOptions`, `PublicApiCodes`.
+  - Types: `Credential`, `VerifyToken`, `PublicApi`, `PublicApiContext`, `PublicApiErrorInfo`, `PublicApiOptions`, `PublicApiMcpOptions`, `PublicApiSpec`, `PublicApiSpecOptions`, `PublicApiCodes`.

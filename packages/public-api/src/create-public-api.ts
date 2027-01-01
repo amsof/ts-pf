@@ -57,6 +57,14 @@ type ContextFactory<Ctx extends PublicApiContext> = (call: {
   request: Request
 }) => MaybePromise<Omit<Ctx, 'credential'>>
 
+export type PublicApiErrorInfo = {
+  readonly request: Request
+  /** The procedure, such as `['books', 'list']`. Empty when it was none. */
+  readonly path: readonly string[]
+  /** The tool, for a call over `/mcp`. */
+  readonly tool?: string
+}
+
 export type PublicApiOptions<T, Ctx extends PublicApiContext> = {
   /** From `publicApiSpec(contract, …)`. */
   spec: PublicApiSpec<T>
@@ -68,14 +76,11 @@ export type PublicApiOptions<T, Ctx extends PublicApiContext> = {
   /** Around every call of both doors, `[0]` outermost, outside the scope check. */
   interceptors?: readonly CallInterceptor[]
   /**
-   * Every error that becomes an answer, like `FetchHandler`'s. Without it the
-   * unexpected ones go to `console.error`: keep that filter with
-   * `isUnexpectedError`. `path` is empty when `verifyToken` threw.
+   * Every error behind a failed call, and a throw from `verifyToken` or a
+   * tool's `.visible()`. A refused token is not one. Without it the unexpected
+   * ones go to `console.error`: keep that filter with `isUnexpectedError`.
    */
-  onError?: (
-    error: unknown,
-    info: { request: Request; path: readonly string[] },
-  ) => void
+  onError?: (error: unknown, info: PublicApiErrorInfo) => void
   /** In bytes, for both doors. Default 1 MiB. */
   maxBodySize?: number
   mcp?: PublicApiMcpOptions<T, Ctx>
@@ -118,40 +123,59 @@ export function createPublicApi<T, Ctx extends PublicApiContext>(
       credential,
     }) as unknown as Ctx
 
+  /** For a throw outside any call, which neither door reports itself. */
+  const report = (where: string, error: unknown, request: Request) => {
+    if (onError) onError(error, { request, path: [] })
+    else console.error(`[ts-pf/public-api] Error in ${where}:`, error)
+  }
+
   const calls = new FetchHandler<Ctx>(
     app,
     defined({
       interceptors,
       plugins: [new RequestLimitPlugin({ maxBodySize })],
-      onError,
+      onError:
+        onError &&
+        ((error: unknown, { request, path }: PublicApiErrorInfo) =>
+          onError(error, { request, path })),
     }),
   )
   const mcp = options.mcp ?? {}
+  const buildServer = createMcpFactory(
+    bindTools(mcp.toolset ?? everyProcedure<T, Ctx>(spec.contract), {
+      app,
+      interceptors,
+      context: (info) => contextOf(sessionOf(info)),
+      visible: isAllowed,
+      ...defined({
+        search: mcp.search,
+        maxResultChars: mcp.maxResultChars,
+        onError:
+          onError &&
+          ((error: unknown, info: McpCallInfo) =>
+            onError(error, {
+              request: sessionOf(info).request,
+              path: info.tool?.path ? info.tool.path.split('.') : [],
+              ...defined({ tool: info.tool?.name }),
+            })),
+      }),
+    }),
+    defined({
+      name: spec.name,
+      version: spec.version,
+      instructions: mcp.instructions,
+    }),
+  )
   const tools = createMcpHandler(
-    createMcpFactory(
-      bindTools(mcp.toolset ?? everyProcedure<T, Ctx>(spec.contract), {
-        app,
-        interceptors,
-        context: (info) => contextOf(sessionOf(info)),
-        visible: isAllowed,
-        ...defined({
-          search: mcp.search,
-          maxResultChars: mcp.maxResultChars,
-          onError:
-            onError &&
-            ((error: unknown, info: McpCallInfo) =>
-              onError(error, {
-                request: sessionOf(info).request,
-                path: info.tool?.path ? info.tool.path.split('.') : [],
-              })),
-        }),
-      }),
-      defined({
-        name: spec.name,
-        version: spec.version,
-        instructions: mcp.instructions,
-      }),
-    ),
+    async (caller) => {
+      try {
+        return await buildServer(caller)
+      } catch (error) {
+        // The SDK answers 500 and tells nobody.
+        report('listing the tools', error, sessionOf(caller).request)
+        throw error
+      }
+    },
     { maxRequestBodySize: maxBodySize },
   )
   const document = spec.openapi(url)
@@ -161,8 +185,7 @@ export function createPublicApi<T, Ctx extends PublicApiContext>(
     try {
       return await bearerCredential(request, verifyToken)
     } catch (error) {
-      if (onError) onError(error, { request, path: [] })
-      else console.error('[ts-pf/public-api] verifyToken threw:', error)
+      report('verifyToken', error, request)
       return 'failed' as const
     }
   }
@@ -222,7 +245,7 @@ const unauthorizedMessage =
   'Send an active access token as `Authorization: Bearer`'
 
 /** Set by `serveTools`, the only way in. */
-function sessionOf(info: McpCallInfo): Session {
+function sessionOf(info: Pick<McpCallInfo, 'authInfo'>): Session {
   return info.authInfo?.extra as Session
 }
 

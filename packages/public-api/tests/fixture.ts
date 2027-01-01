@@ -114,16 +114,17 @@ export function api(
 export async function ask(
   { fetch }: ReturnType<typeof api>,
   path: string,
-  options: { token?: string; input?: unknown } = {},
+  options: { token?: string; input?: unknown; body?: unknown } = {},
 ) {
   const headers = new Headers()
   headers.set('content-type', 'application/json')
+  headers.set('accept', 'application/json, text/event-stream')
   if (options.token) headers.set('authorization', `Bearer ${options.token}`)
   const response = await fetch(
     new Request(`${url}${path}`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ input: options.input }),
+      body: JSON.stringify(options.body ?? { input: options.input }),
     }),
   )
   if (!response) throw new Error(`${path} is not served`)

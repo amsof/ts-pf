@@ -32,7 +32,7 @@ export type PublicApiSpecOptions = {
   scopes: readonly string[]
   /** Default `UNAUTHORIZED` and `MISSING_SCOPE`. */
   codes?: Partial<PublicApiCodes>
-  /** Passed to `openapi()`. Default `{ profile: 'codegen', hoist: 'none' }`. */
+  /** More options for `openapi()`, over the defaults `{ profile: 'codegen', hoist: 'none' }`. */
   openapi?: Omit<OpenAPIOptions, 'info' | 'servers'>
 }
 
@@ -87,7 +87,7 @@ export function publicApiSpec<T>(
   const publicCatalog: ProcedureCatalog = {
     ...published,
     procedures: published.procedures.map((procedure) =>
-      withMissingScope(procedure, codes.missingScope),
+      withOwnErrors(procedure, codes),
     ),
   }
   return {
@@ -101,7 +101,9 @@ export function publicApiSpec<T>(
     catalog: publicCatalog,
     openapi(url) {
       const document = openapi(publicCatalog, {
-        ...(options.openapi ?? { profile: 'codegen', hoist: 'none' }),
+        profile: 'codegen',
+        hoist: 'none',
+        ...options.openapi,
         info: {
           title: `${options.title} API`,
           version: options.version,
@@ -147,30 +149,37 @@ function assertPublishable(
   }
 }
 
-/** Every procedure can answer it, so the documents say so without the contract's help. */
-function withMissingScope(
+/**
+ * The two answers every procedure can give, so the contract doesn't declare
+ * them. They replace one it does declare: what is published is what is sent.
+ */
+function withOwnErrors(
   procedure: CatalogProcedure,
-  code: string,
+  codes: PublicApiCodes,
 ): CatalogProcedure {
-  if (procedure.errors.some((error) => error.code === code)) return procedure
+  const own = [
+    { code: codes.unauthorized, status: 401 },
+    {
+      code: codes.missingScope,
+      status: 403,
+      data: { kind: 'json' as const, jsonSchema: MISSING_SCOPE_DATA },
+    },
+  ]
   return {
     ...procedure,
     errors: [
-      {
-        code,
-        status: 403,
-        data: {
-          kind: 'json',
-          jsonSchema: {
-            type: 'object',
-            required: ['scope'],
-            properties: { scope: { type: 'string' } },
-          },
-        },
-      },
-      ...procedure.errors,
+      ...own,
+      ...procedure.errors.filter(
+        ({ code }) => !own.some((error) => error.code === code),
+      ),
     ],
   }
+}
+
+const MISSING_SCOPE_DATA = {
+  type: 'object',
+  required: ['scope'],
+  properties: { scope: { type: 'string' } },
 }
 
 /** The bearer scheme, and on each operation the scope its token needs. */

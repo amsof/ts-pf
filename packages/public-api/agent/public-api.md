@@ -16,15 +16,13 @@ import { z } from 'zod'
 
 export const contract = router({
   books: router({
-    list: procedure
-      .output(z.object({ items: z.array(z.string()) }))
-      .meta(
-        expose({
-          scope: 'books:read',
-          effect: 'read',
-          description: 'The books on the shelf.',
-        }),
-      ),
+    list: procedure.output(z.object({ items: z.array(z.string()) })).meta(
+      expose({
+        scope: 'books:read',
+        effect: 'read',
+        description: 'The books on the shelf.',
+      }),
+    ),
   }),
 })
 ```
@@ -50,7 +48,9 @@ type Ctx = { credential: Credential & { userId: string } }
 const impl = createImplementer(contract).$context<Ctx>()
 const app = impl.router({
   books: {
-    list: impl.books.list.handler(({ context }) => ({ items: titlesOf(context.credential.userId) })),
+    list: impl.books.list.handler(({ context }) => ({
+      items: titlesOf(context.credential.userId),
+    })),
   },
 })
 
@@ -64,17 +64,17 @@ export const api = createPublicApi(app, {
 ```
 
 - `publicApiSpec` throws at start, naming every procedure without a known scope, an `effect` or a `description`, and every stream.
-- `verifyToken` returns `null` for an inactive token **and for one given out for another address** (audience); it throws when it can't tell (500, so the app keeps its token).
-- The scope check runs in both doors by itself. Undeclared, it still appears in the catalog and OpenAPI as `MISSING_SCOPE` (403, `data: { scope }`). Rename with `codes: { unauthorized, missingScope }`.
+- `verifyToken` returns `null` for an inactive token **and for one given out for another address**: the resource (audience) is `<url>/mcp` for both doors (`@hexok/oauth-server` takes it as `resource`); it throws when it can't tell (500, so the app keeps its token).
+- The scope check runs in both doors by itself. Don't declare its error: the catalog and OpenAPI list `UNAUTHORIZED` (401) and `MISSING_SCOPE` (403, `data: { scope }`) on every procedure. Rename with `codes: { unauthorized, missingScope }`.
 - `/mcp` has a tool per procedure and lists the ones the token's scopes allow. Shape them with `mcp: { toolset, instructions }`; build `toolset` with `createToolkit(contract).$context<Ctx>()` from `@ts-pf/mcp` and keep `$coverage`.
 - Limits, plan levels and other policy: your own meta key beside `expose()`, read in `.use()` middleware (inside the scope check). `interceptors` go around it.
-- `onError(error, { request, path })` gets every error of both doors; filter with `isUnexpectedError` from `@ts-pf/protocol`.
+- `onError(error, { request, path, tool? })` gets the errors of both doors (not a refused token); filter with `isUnexpectedError` from `@ts-pf/protocol`.
 - Commit `spec.catalog` and `spec.openapi(url)`; compare with `diffCatalog` from `@ts-pf/codegen`. Breaking = MAJOR = a new path; serve the old spec beside it.
 
 ## API
 
 - `@ts-pf/public-api/meta`: `expose`, `scopeOf(meta)`, `ACCESS_KEY` (`'access'`).
-- `@ts-pf/public-api`: `publicApiSpec`, `createPublicApi`; types `Credential`, `VerifyToken`, `PublicApi`, `PublicApiContext`, `PublicApiOptions`, `PublicApiMcpOptions`, `PublicApiSpec`, `PublicApiSpecOptions`, `PublicApiCodes`.
+- `@ts-pf/public-api`: `publicApiSpec`, `createPublicApi`; types `Credential`, `VerifyToken`, `PublicApi`, `PublicApiContext`, `PublicApiErrorInfo`, `PublicApiOptions`, `PublicApiMcpOptions`, `PublicApiSpec`, `PublicApiSpecOptions`, `PublicApiCodes`.
 
 ## Do not
 

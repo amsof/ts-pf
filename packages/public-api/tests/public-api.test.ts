@@ -208,14 +208,39 @@ describe('both doors', () => {
       'secret',
     )
     expect(
-      onError.mock.calls.map(([error, { path, request }]) => [
+      onError.mock.calls.map(([error, { request, ...info }]) => [
         error.message,
-        path,
+        info,
         request instanceof Request,
       ]),
-    ).toEqual(
-      Array(2).fill(['the database said: secret', ['books', 'rename'], true]),
-    )
+    ).toEqual([
+      ['the database said: secret', { path: ['books', 'rename'] }, true],
+      [
+        'the database said: secret',
+        { path: ['books', 'rename'], tool: 'books_rename' },
+        true,
+      ],
+    ])
+  })
+
+  it('report a tool list that fails', async () => {
+    const onError = vi.fn()
+    const toolset = toolkit.$toolset({
+      tools: {
+        books_list: toolkit.books.list.visible(() => {
+          throw new Error('no list')
+        }),
+      },
+    })
+    const response = await ask(api({ onError, mcp: { toolset } }), '/mcp', {
+      token: 'reader',
+      body: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+    })
+    expect(response.status).toBe(500)
+    expect(await response.text()).not.toContain('no list')
+    expect(onError.mock.calls.map(([error]) => error.message)).toEqual([
+      'no list',
+    ])
   })
 
   it('run your interceptors around the scope check', async () => {

@@ -12,7 +12,8 @@ export type Credential = {
 
 /**
  * The credential behind a token, or `null` for one that is not active or was
- * given out for another address. A throw answers 500, never 401: an app that
+ * given out for another address: its resource (audience) must be `<url>/mcp`,
+ * whichever door it is used at. A throw answers 500, never 401: an app that
  * hears 401 throws its token away.
  */
 export type VerifyToken<C extends Credential> = (

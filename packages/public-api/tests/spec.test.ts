@@ -1,12 +1,12 @@
 import { procedure, router } from '@ts-pf/contract'
-import { catalog, docs, getDocs } from '@ts-pf/docs'
+import { docs, getDocs } from '@ts-pf/docs'
 import { mcp } from '@ts-pf/mcp/meta'
 import { stream } from '@ts-pf/stream'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { z } from 'zod'
 import { publicApiSpec } from '../src/index.js'
 import { expose, scopeOf } from '../src/meta.js'
-import { type contract, spec, url } from './fixture.js'
+import { contract, spec, url } from './fixture.js'
 
 const options = {
   title: 'Shelf',
@@ -68,7 +68,7 @@ describe('publicApiSpec()', () => {
     )
   })
 
-  it('lists what is not hidden, with the answer for a missing scope', () => {
+  it('lists what is not hidden, with the answers every call can get', () => {
     expect(spec.prefix).toBe('/v2')
     expect(spec.catalog.procedures.map(({ href }) => href)).toEqual([
       '/v2/books/list',
@@ -76,24 +76,42 @@ describe('publicApiSpec()', () => {
     ])
     expect(
       spec.catalog.procedures.map(({ errors }) => errors.map((e) => e.code)),
-    ).toEqual([['MISSING_SCOPE'], ['MISSING_SCOPE', 'NO_SUCH_BOOK']])
+    ).toEqual([
+      ['UNAUTHORIZED', 'MISSING_SCOPE'],
+      ['UNAUTHORIZED', 'MISSING_SCOPE', 'NO_SUCH_BOOK'],
+    ])
   })
 
-  it('keeps the contract’s own word for a missing scope', () => {
-    const own = router({
-      list: procedure
-        .errors({
-          Refused: { status: 403, data: z.object({ why: z.string() }) },
-        })
-        .meta(
-          expose({ scope: 'books:read', effect: 'read', description: 'x' }),
-        ),
+  it('publishes what it sends, whatever the contract says about it', () => {
+    const meta = expose({
+      scope: 'books:read',
+      effect: 'read',
+      description: 'x',
     })
-    const { procedures } = publicApiSpec(own, {
-      ...options,
-      codes: { missingScope: 'Refused' },
-    }).catalog
-    expect(procedures[0]?.errors).toEqual(catalog(own).procedures[0]?.errors)
+    const mixed = publicApiSpec(
+      router({
+        own: procedure
+          .errors({ Refused: { status: 418, data: z.object({}) } })
+          .meta(meta),
+        bare: procedure.meta(meta),
+      }),
+      { ...options, codes: { missingScope: 'Refused' } },
+    )
+    const [own, bare] = mixed.catalog.procedures
+    expect(own?.errors).toEqual(bare?.errors)
+    expect(() => mixed.openapi(url)).not.toThrow()
+  })
+
+  it('adds your OpenAPI options to its own', () => {
+    const schemas = (more: object) =>
+      Object.keys(
+        publicApiSpec(contract, {
+          ...options,
+          scopes: ['books:read', 'books:write'],
+          openapi: more,
+        }).openapi(url).components?.schemas ?? {},
+      )
+    expect(schemas({ protocolErrors: true })).toEqual(schemas({}))
   })
 
   it('writes an OpenAPI document that says which scope each call needs', () => {
