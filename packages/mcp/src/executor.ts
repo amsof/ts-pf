@@ -5,6 +5,7 @@ import {
   createLocalClient,
   type ImplementedRouter,
   lookupProcedure,
+  type ProcedureValidation,
   runProcedure,
 } from '@ts-pf/server'
 import type { MaybePromise } from './infer.js'
@@ -27,10 +28,18 @@ export interface Executor {
 export function appExecutor(
   app: ImplementedRouter,
   context: ((info: McpCallInfo) => MaybePromise<unknown>) | undefined,
-  interceptors: readonly CallInterceptor[] | undefined,
+  {
+    interceptors,
+    validation,
+  }: {
+    interceptors?: readonly CallInterceptor[] | undefined
+    validation?: ProcedureValidation | undefined
+  },
 ): Executor {
-  const chain =
-    interceptors && interceptors.length > 0 ? interceptors : undefined
+  const run = defined({
+    interceptors: interceptors?.length ? interceptors : undefined,
+    validation,
+  })
   return {
     context: async (info) => context?.(info),
     async run(path, input, ctx, info) {
@@ -42,13 +51,10 @@ export function appExecutor(
         procedure,
         input,
         ctx,
-        defined({ signal: info.signal, interceptors: chain }),
+        defined({ signal: info.signal, ...run }),
       )
     },
-    client: (ctx) =>
-      chain
-        ? createLocalClient(app, { context: ctx, interceptors: chain })
-        : createLocalClient(app, { context: ctx }),
+    client: (ctx) => createLocalClient(app, { context: ctx, ...run }),
   }
 }
 

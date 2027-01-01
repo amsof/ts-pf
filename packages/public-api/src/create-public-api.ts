@@ -16,7 +16,11 @@ import {
 import { createMcpFactory } from '@ts-pf/mcp/sdk'
 import { defined, PROTOCOL_VERSION } from '@ts-pf/protocol'
 import type { CallInterceptor, ImplementedRouter } from '@ts-pf/server'
-import { FetchHandler, RequestLimitPlugin } from '@ts-pf/server-http'
+import {
+  FetchHandler,
+  RequestLimitPlugin,
+  ResponseHeadersPlugin,
+} from '@ts-pf/server-http'
 import {
   bearerCredential,
   type Credential,
@@ -91,6 +95,9 @@ export type PublicApi = {
   fetch(request: Request): Promise<Response | null>
 }
 
+/** Strangers get what the contract says, and nothing a handler added to it. */
+const validation = { output: true } as const
+
 type Session = { credential: Credential; request: Request }
 
 /**
@@ -133,7 +140,11 @@ export function createPublicApi<T, Ctx extends PublicApiContext>(
     app,
     defined({
       interceptors,
-      plugins: [new RequestLimitPlugin({ maxBodySize })],
+      validation,
+      plugins: [
+        new RequestLimitPlugin({ maxBodySize }),
+        new ResponseHeadersPlugin(),
+      ],
       onError:
         onError &&
         ((error: unknown, { request, path }: PublicApiErrorInfo) =>
@@ -145,6 +156,7 @@ export function createPublicApi<T, Ctx extends PublicApiContext>(
     bindTools(mcp.toolset ?? everyProcedure<T, Ctx>(spec.contract), {
       app,
       interceptors,
+      validation,
       context: (info) => contextOf(sessionOf(info)),
       visible: isAllowed,
       ...defined({

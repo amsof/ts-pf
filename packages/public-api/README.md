@@ -112,6 +112,10 @@ A procedure needs exactly one scope. The package checks it in both doors, around
 
 A scope says what the person allowed the _app_. What the _person_ may do is still your handlers' job.
 
+## Answers
+
+Every output is checked against the contract, in both doors: a field it does not name is left out, and an answer that breaks it is a 500 that `onError` gets. On `/v1`, `context.resHeaders` (`ResponseHeadersPlugin`) sets a response header, such as `Retry-After`; over `/mcp` there is none.
+
 ## Extending
 
 - **More policy per procedure** (a daily limit, a plan level): add your own meta key next to `expose()` and read it in `.use()` middleware. Wrap both in a function of your own, so none can be forgotten:

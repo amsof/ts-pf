@@ -10,6 +10,7 @@ import {
   type CallInterceptor,
   type ImplementedRouter,
   isImplementedProcedure,
+  type ProcedureValidation,
 } from '@ts-pf/server'
 import { bindToolset, type CallPipelineOptions } from './bind.js'
 import { appExecutor } from './executor.js'
@@ -38,6 +39,7 @@ type ContextOption<Ctx> = unknown extends Ctx
 type AppFactoryOptions<Ctx> = McpFactoryOptions &
   CallPipelineOptions & {
     interceptors?: readonly CallInterceptor[]
+    validation?: ProcedureValidation
   } & ContextOption<Ctx>
 
 /** Advertise our JSON Schema, never re-validate: one validation pass, our messages. */
@@ -111,7 +113,7 @@ function appTools(
   return bindToolset(
     { contract: undefined, tools: appToolSpecs(app), hosts: {} },
     {
-      executor: appExecutor(app, options.context, options.interceptors),
+      executor: appExecutor(app, options.context, options),
       onError: options.onError,
       maxResultChars: options.maxResultChars ?? DEFAULT_MAX_RESULT_CHARS,
     },

@@ -6,7 +6,7 @@ import { createClient } from '@ts-pf/client'
 import { FetchLink } from '@ts-pf/client-http'
 import type { ContractClient } from '@ts-pf/contract'
 import { all } from '@ts-pf/mcp'
-import type { CallInterceptor } from '@ts-pf/server'
+import { type CallInterceptor, createImplementer } from '@ts-pf/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { PublicApi } from '../src/index.js'
@@ -15,8 +15,10 @@ import {
   api,
   app,
   ask,
+  type Ctx,
   type contract,
   handled,
+  contract as published,
   spec,
   toolkit,
   url,
@@ -67,7 +69,7 @@ describe('/v2', () => {
     expect(await client.books.list()).toEqual({
       items: [{ id: '1', title: "bea's" }],
     })
-    expect(handled[0]?.ctx).toEqual({
+    expect(handled[0]?.ctx).toMatchObject({
       shelf: 'shelf of bea',
       credential: { userId: 'bea', clientId: 'app', scopes: ['books:read'] },
     })
@@ -330,4 +332,59 @@ it('asks for the context the handlers need', () => {
   const options = { spec, url, verifyToken: () => null }
   // @ts-expect-error `context` is missing
   expect(() => createPublicApi(app, options)).not.toThrow()
+})
+
+describe('answers', () => {
+  const impl = createImplementer(published).$context<Ctx>()
+  const loose = (answer: unknown) =>
+    createPublicApi(
+      impl.router({
+        books: {
+          list: impl.books.list.handler(() => answer as never),
+          rename: impl.books.rename.handler(({ input }) => input),
+        },
+        secret: impl.secret.handler(({ context }) => {
+          const { resHeaders } = context as { resHeaders?: Headers }
+          resHeaders?.set('retry-after', '60')
+          return { ok: resHeaders !== undefined }
+        }),
+      }),
+      {
+        spec,
+        url,
+        verifyToken: async () => ({ userId: 'bea', scopes: [...spec.scopes] }),
+        context: () => ({ shelf: '' }),
+        onError: () => {},
+      },
+    )
+
+  it('leaves out what the contract does not name, in both doors', async () => {
+    const doors = loose({ items: [{ id: '1', title: 'A', hash: 'inside' }] })
+
+    const answer = await ask(doors, '/v2/books/list', { token: 'any' })
+    const { text } = await (await connect(doors, 'any')).call('books_list')
+
+    expect(await answer.json()).toMatchObject({
+      output: { items: [{ id: '1', title: 'A' }] },
+    })
+    expect(text).toContain('"A"')
+    expect(text).not.toContain('inside')
+  })
+
+  it('fails rather than send what breaks the contract', async () => {
+    const doors = loose({ items: [{ id: 1, title: 'A' }] })
+
+    const answer = await ask(doors, '/v2/books/list', { token: 'any' })
+    const tool = await (await connect(doors, 'any')).call('books_list')
+
+    expect(answer.status).toBe(500)
+    expect(tool.isError).toBe(true)
+  })
+
+  it('lets a handler set a header on /v1', async () => {
+    const answer = await ask(loose(null), '/v2/secret', { token: 'any' })
+
+    expect(answer.headers.get('retry-after')).toBe('60')
+    expect(await answer.json()).toMatchObject({ output: { ok: true } })
+  })
 })
