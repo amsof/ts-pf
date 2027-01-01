@@ -35,7 +35,7 @@ jobs:
       - run: npm run check:exports
       - run: npm run check:snippets
 
-  # @ts-pf/mcp's `./sdk` peer floor (`@modelcontextprotocol/server >=2.3.0`).
+  # @ts-pf/mcp's `./sdk` and @ts-pf/public-api's peer floor (`@modelcontextprotocol/server >=2.3.0`).
   # The lockfile resolves the latest 2.x; this job swaps in the floor (server
   # and client each pin core to their own version, so all three move) and reruns
   # the mcp package and example. Their dev ranges start at the floor, so one hoisted copy serves both
@@ -57,9 +57,9 @@ jobs:
           @modelcontextprotocol/server@$MCP_SDK_FLOOR
           @modelcontextprotocol/client@$MCP_SDK_FLOOR
           @modelcontextprotocol/core@$MCP_SDK_FLOOR
-      - run: npx turbo run build --filter=@ts-pf/mcp...
-      - run: npm run type-check -w @ts-pf/mcp -w @ts-pf/example-mcp
-      - run: npx vitest run --project @ts-pf/mcp --project @ts-pf/example-mcp
+      - run: npx turbo run build --filter=@ts-pf/mcp... --filter=@ts-pf/public-api...
+      - run: npm run type-check -w @ts-pf/mcp -w @ts-pf/public-api -w @ts-pf/example-mcp
+      - run: npx vitest run --project @ts-pf/mcp --project @ts-pf/public-api --project @ts-pf/example-mcp
 
   # PRs that change a published packages/* package must include a .changeset/*.md
   # (.agents/rules.md). `changeset status` exits non-zero when a package changed

@@ -21,7 +21,10 @@ Every procedure becomes a tool named by its path (`planet.find` → `planet_find
 ```ts
 import { createMcpFactory } from '@ts-pf/mcp/sdk'
 
-export const factory = createMcpFactory(app, { name: 'planets', version: '1.0.0' })
+export const factory = createMcpFactory(app, {
+  name: 'planets',
+  version: '1.0.0',
+})
 ```
 
 ## Shape tools, compose toolsets, check coverage
@@ -36,18 +39,28 @@ import { contract } from './contract.js'
 const tk = createToolkit(contract)
 
 const findPlanet = tk.planet.find
-  .describe('Get one planet by id. Call planet_list first if you only have a name.')
-  .errors({ NOT_FOUND: ({ data }) => `No planet ${data.id}. Call planet_list for ids.` })
+  .describe(
+    'Get one planet by id. Call planet_list first if you only have a name.',
+  )
+  .errors({
+    NOT_FOUND: ({ data }) => `No planet ${data.id}. Call planet_list for ids.`,
+  })
 
 export const planetsMcp = tk.$toolset({
-  tools: [all(tk.planet, { exclude: [tk.planet.find] }), { planet_find: findPlanet }],
+  tools: [
+    all(tk.planet, { exclude: [tk.planet.find] }),
+    { planet_find: findPlanet },
+  ],
 })
 
 // A new procedure fails this line until a toolset exposes it or `exclude` names it.
 tk.$coverage({ toolsets: [planetsMcp] })
 
 export const tools = bindTools(planetsMcp, { app, context: () => ({ db }) })
-export const factory = createMcpFactory(tools, { name: 'planets', version: '1.0.0' })
+export const factory = createMcpFactory(tools, {
+  name: 'planets',
+  version: '1.0.0',
+})
 ```
 
 Builder methods: `.describe(text)`, `.effect('read' | 'write' | 'destructive')`, `.inject({ key: fn })` (hidden from the model, filled per call; injected values win over anything the model sends under that key), `.input(schema, map)` (a new model input; exclusive with `.inject`), `.output(map)` / `.output(schema, map)` (mappers get `{ context, info, call }`, `call` a typed client for joins; `outputSchema` and `structuredContent` only with an object-root schema, and results are then checked: a mismatch is `INTERNAL` to the model, with the issues logged), `.errors({ CODE: fn })` (next-step text for declared codes only; `fn` gets `{ data, message, context }`), `.examples([...])` (appended to the description, and returned by host discovery at `detail: 'full'`), `.visible((info) => boolean)` (per-caller lists, below), `.scopes([...])` (OAuth step-up, below). `tk.$tool({ description, effect, input, run, visible?, scopes? })` is a composite tool over `call`.
@@ -76,11 +89,19 @@ The model can run in the Node process with transformers.js:
 import { pipeline } from '@huggingface/transformers'
 import { bindTools, type Embed, hybridSearch } from '@ts-pf/mcp'
 
-const extractor = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', { dtype: 'q8' })
+const extractor = await pipeline(
+  'feature-extraction',
+  'Xenova/all-MiniLM-L6-v2',
+  { dtype: 'q8' },
+)
 const embed: Embed = async (texts) =>
   (await extractor([...texts], { pooling: 'mean', normalize: true })).tolist()
 
-export const tools = bindTools(planetsMcp, { app, context, search: hybridSearch({ embed }) })
+export const tools = bindTools(planetsMcp, {
+  app,
+  context,
+  search: hybridSearch({ embed }),
+})
 ```
 
 `@huggingface/transformers` installs `onnxruntime-node`, a native package of about 300 MB, so this runs on Node, not on edge runtimes. The model (about 25 MB) downloads on first use unless you ship it (`env.cacheDir`). With this model on a laptop, a cached load took under 100 ms and a query 1–8 ms (the first query also embeds the tools). A hosted embedding API plugs into `embed` the same way. Example: [`examples/mcp/src/host-vector-search.ts`](../../examples/mcp/src/host-vector-search.ts). A custom ranker is any `SearchFactory`: `(documents) => ({ search(query, ctx) })`, returning ids best first.
@@ -182,7 +203,10 @@ const factory = createMcpFactory(app, {
     const sub = info.authInfo?.extra?.sub
     if (typeof sub !== 'string') {
       // `extra` is whatever the verifier set; stdio and tests have no token at all.
-      throw new PFError({ code: 'UNAUTHORIZED', message: 'Token has no subject' })
+      throw new PFError({
+        code: 'UNAUTHORIZED',
+        message: 'Token has no subject',
+      })
     }
     return { db, user: { id: sub } } // or look the user up by IdP subject
   },
@@ -191,7 +215,10 @@ const mcpHandler = createMcpHandler(factory)
 
 export async function fetchHandler(request: Request): Promise<Response> {
   // `/.well-known/oauth-protected-resource/mcp` (RFC 9728) and the AS metadata.
-  const metadata = oauthMetadataResponse(request, { oauthMetadata, resourceServerUrl })
+  const metadata = oauthMetadataResponse(request, {
+    oauthMetadata,
+    resourceServerUrl,
+  })
   if (metadata) return metadata
   const authInfo = await gate(request)
   if (authInfo instanceof Response) return authInfo // 401 / 403 with the challenge
@@ -215,7 +242,8 @@ import { all, bindTools, createToolkit, type McpCallInfo } from '@ts-pf/mcp'
 import { contract } from './contract.js'
 
 const tk = createToolkit(contract)
-const isAdmin = (info: McpCallInfo) => info.authInfo?.scopes.includes('admin') ?? false
+const isAdmin = (info: McpCallInfo) =>
+  info.authInfo?.scopes.includes('admin') ?? false
 
 export const planetsMcp = tk.$toolset({
   tools: [
@@ -226,13 +254,13 @@ export const planetsMcp = tk.$toolset({
 export const tools = bindTools(planetsMcp, { app, context: () => ({ db }) })
 ```
 
-`.visible(predicate)` (also `all(node, { visible })`, `$tool({ visible })`, and `$host({ visible })` for a whole host) shows a tool only to callers for whom the predicate is true. It gets `McpCallInfo` (`authInfo`, `requestInfo`, `era`, and `tool`: `{ name, path, meta }` of the tool being decided, `meta` being its procedure's contract meta), never `context`, and may be async. One `all({ visible })` predicate can therefore filter by policy the contract declares, e.g. `(info) => hasScopes(info.authInfo, (info.tool?.meta.api as ApiPolicy | undefined)?.scopes)`; `$host({ visible })` gets no `tool`. A hidden tool is left out of that caller's `tools/list` and is not registered on their `McpServer` (a call is `-32602`); `tools.call()` answers `Unknown tool "x"`. Inside a host, discovery, the `get_*` description, the `call_*` name list and annotations follow what the caller may see, and a bucket with nothing visible is not listed. Hide a tool or step up into it with `.scopes()`, not both. The `tools/list` cache hint is always `cacheScope: 'private'`; keep `listTtlMs` low when visibility depends on scopes that can change.
+`.visible(predicate)` (also `all(node, { visible })`, `$tool({ visible })`, and `$host({ visible })` for a whole host) shows a tool only to callers for whom the predicate is true. It gets `McpCallInfo` (`authInfo`, `requestInfo`, `era`, and `tool`: `{ name, path, meta }` of the tool being decided, `meta` being its procedure's contract meta), never `context`, and may be async. One `all({ visible })` predicate can therefore filter by policy the contract declares, e.g. `(info) => hasScopes(info.authInfo, (info.tool?.meta.api as ApiPolicy | undefined)?.scopes)`; `$host({ visible })` gets no `tool`. `bindTools(toolset, { …, visible })` adds one predicate to every tool, inner host tools and composites included, on top of each tool's own: both must say yes, so a tool added later can't miss the rule. A hidden tool is left out of that caller's `tools/list` and is not registered on their `McpServer` (a call is `-32602`); `tools.call()` answers `Unknown tool "x"`. Inside a host, discovery, the `get_*` description, the `call_*` name list and annotations follow what the caller may see, and a bucket with nothing visible is not listed. Hide a tool or step up into it with `.scopes()`, not both. The `tools/list` cache hint is always `cacheScope: 'private'`; keep `listTtlMs` low when visibility depends on scopes that can change.
 
 ## Calls, options, audit
 
 `tools.list(info)` and `tools.call(name, args, info)` work without MCP, in tests or an agent framework. `McpTools` is `{ list, call, scopesFor? }` (`scopesFor` is async). `McpCallInfo` is `{ authInfo?, requestInfo?, signal?, inputResponses?, era?, tool? }`; `tool` (`McpToolInfo`: `{ name, path, meta }`, frozen) is set before `context` runs, so a project that wants tool-level tracing in interceptors copies it into its own context type.
 
-Call pipeline options live on the executor: `bindTools(toolset, { app, context, interceptors?, onError?, maxResultChars?, search? })` or `bindTools(toolset, { client, context?, onError?, maxResultChars?, search? })` (`client` may be `(info) => client`; `context` is required when the toolkit's `$context<C>()` type has required keys). `createMcpFactory(app, …)` takes the same options except `search` (it builds no hosts), plus `name`, `version`, `instructions`, `listTtlMs` (the `tools/list` cache hint, default 0); `createMcpFactory(tools, …)` takes only those four. Unknown throws become `INTERNAL: Internal server error`. `onError(error, info)` receives every tool error (and failed host searches); without it, unknown throws and `INTERNAL` errors are logged with `console.error`, like `FetchHandler` (`isUnexpectedError` from `@ts-pf/protocol` is that filter, for a custom `onError`). Text results are cut at `maxResultChars` (default 25,000).
+Call pipeline options live on the executor: `bindTools(toolset, { app, context, interceptors?, onError?, maxResultChars?, search?, visible? })` or `bindTools(toolset, { client, context?, onError?, maxResultChars?, search? })` (`client` may be `(info) => client`; `context` is required when the toolkit's `$context<C>()` type has required keys). `createMcpFactory(app, …)` takes the same options except `search` and `visible` (it builds no hosts), plus `name`, `version`, `instructions`, `listTtlMs` (the `tools/list` cache hint, default 0); `createMcpFactory(tools, …)` takes only those four. Unknown throws become `INTERNAL: Internal server error`. `onError(error, info)` receives every tool error (and failed host searches); without it, unknown throws and `INTERNAL` errors are logged with `console.error`, like `FetchHandler` (`isUnexpectedError` from `@ts-pf/protocol` is that filter, for a custom `onError`). Text results are cut at `maxResultChars` (default 25,000).
 
 `audit(toolsets, { maxTools?, maxNameLength?, missingDescription? })` returns `AuditFinding[]` (`{ level, tool, message }`) for CI: missing descriptions (`missingDescription`, default `'error'`), unclassified tools, schema roots, more than `maxTools` (15) listed tools, and names over `maxNameLength` (60) characters or outside the MCP name charset.
 

@@ -8,6 +8,7 @@ import { hostEntries, type ToolEntry, type ToolView } from './host.js'
 import type { MaybePromise } from './infer.js'
 import { DEFAULT_MAX_RESULT_CHARS, errorResult } from './result.js'
 import { bm25Search, type SearchFactory } from './search.js'
+import type { ToolSpec, Visibility } from './tool.js'
 import { type Toolset, type ToolsetSpec, toolsetSpec } from './toolset.js'
 import type { McpCallInfo, McpToolResult, McpTools } from './types.js'
 
@@ -23,6 +24,12 @@ export type CallPipelineOptions = {
 export type ToolsetBindingOptions = {
   /** How `$host` discovery ranks a `query`: `bm25Search()` (default), `denseSearch()`, or `hybridSearch()`. */
   search?: SearchFactory
+  /**
+   * One listing hint for every tool, a host's inner tools included, on top of
+   * each tool's own `.visible()`: both must say yes. For a rule read from the
+   * procedure meta (`info.tool.meta`), so no tool can miss it.
+   */
+  visible?: Visibility
 }
 
 export type AppBinding<T, Ctx> = CallPipelineOptions &
@@ -71,6 +78,39 @@ function flatEntry(
         ? view
         : undefined,
     scopes: async () => scopes,
+  }
+}
+
+function withVisible(
+  tools: Readonly<Record<string, ToolSpec>>,
+  visible: Visibility,
+): Record<string, ToolSpec> {
+  return Object.fromEntries(
+    Object.entries(tools).map(([name, spec]) => {
+      const own = spec.visible
+      const both: Visibility = own
+        ? async (info) => (await visible(info)) && own(info)
+        : visible
+      return [name, { ...spec, visible: both }]
+    }),
+  )
+}
+
+/** The binding's `visible`, added to every tool and every host's inner tool. */
+function restrict(
+  spec: ToolsetSpec,
+  visible: Visibility | undefined,
+): ToolsetSpec {
+  if (!visible) return spec
+  return {
+    ...spec,
+    tools: withVisible(spec.tools, visible),
+    hosts: Object.fromEntries(
+      Object.entries(spec.hosts).map(([key, host]) => [
+        key,
+        { ...host, tools: withVisible(host.tools, visible) },
+      ]),
+    ),
   }
 }
 
@@ -143,7 +183,7 @@ export function bindTools(
     'app' in binding
       ? appExecutor(binding.app, binding.context, binding.interceptors)
       : clientExecutor(binding.client, binding.context)
-  return bindToolset(toolsetSpec(toolset), {
+  return bindToolset(restrict(toolsetSpec(toolset), binding.visible), {
     executor,
     onError: binding.onError,
     maxResultChars: binding.maxResultChars ?? DEFAULT_MAX_RESULT_CHARS,

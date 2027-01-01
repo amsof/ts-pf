@@ -19,6 +19,7 @@
       "@ts-pf/file",
       "@ts-pf/http",
       "@ts-pf/mcp",
+      "@ts-pf/public-api",
       "@ts-pf/message",
       "@ts-pf/message-client",
       "@ts-pf/message-server",

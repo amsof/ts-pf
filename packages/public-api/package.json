@@ -1,0 +1,77 @@
+{
+  "name": "@ts-pf/public-api",
+  "version": "0.0.0",
+  "description": "Opt-in public API from a ts-pf contract: HTTP, MCP tools and OpenAPI behind one scope check",
+  "keywords": [
+    "ts-pf",
+    "typescript",
+    "rpc",
+    "typesafe",
+    "typed-rpc",
+    "api",
+    "contract-first",
+    "public-api",
+    "mcp",
+    "openapi",
+    "oauth"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amsof/ts-pf.git",
+    "directory": "packages/public-api"
+  },
+  "homepage": "https://github.com/amsof/ts-pf/tree/main/packages/public-api#readme",
+  "bugs": {
+    "url": "https://github.com/amsof/ts-pf/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./meta": {
+      "types": "./dist/meta.d.ts",
+      "import": "./dist/meta.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "agent"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "type-check": "tsc --noEmit",
+    "lint": "biome check src tests"
+  },
+  "dependencies": {
+    "@ts-pf/docs": "^1.8.1",
+    "@ts-pf/http": "^1.8.1",
+    "@ts-pf/mcp": "^1.8.1",
+    "@ts-pf/openapi": "^1.8.1",
+    "@ts-pf/protocol": "^1.8.1",
+    "@ts-pf/server": "^1.8.1",
+    "@ts-pf/server-http": "^1.8.1"
+  },
+  "peerDependencies": {
+    "@modelcontextprotocol/server": ">=2.3.0 <3"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.3.0",
+    "@modelcontextprotocol/server": "^2.3.0",
+    "@ts-pf/client": "^1.8.1",
+    "@ts-pf/client-http": "^1.8.1",
+    "@ts-pf/contract": "^1.8.1",
+    "@ts-pf/stream": "^1.8.1",
+    "zod": "^4.0.0"
+  }
+}

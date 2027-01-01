@@ -11,7 +11,10 @@ Small contract: one call. Every procedure is a tool named by path with `_` (`pla
 ```ts
 import { createMcpFactory } from '@ts-pf/mcp/sdk'
 
-export const factory = createMcpFactory(app, { name: 'planets', version: '1.0.0' })
+export const factory = createMcpFactory(app, {
+  name: 'planets',
+  version: '1.0.0',
+})
 ```
 
 Classify and describe in the contract. Contract files import only `@ts-pf/mcp/meta` (no dependencies). Unclassified = `write`.
@@ -24,7 +27,10 @@ import { z } from 'zod'
 
 export const find = procedure
   .input(z.object({ id: z.number() }))
-  .meta({ ...docs({ description: 'Find a planet by id' }), ...mcp({ effect: 'read' }) })
+  .meta({
+    ...docs({ description: 'Find a planet by id' }),
+    ...mcp({ effect: 'read' }),
+  })
 ```
 
 Shape for the model with the toolkit; split into toolsets; enforce coverage; bind; serve.
@@ -37,16 +43,26 @@ import { contract } from './contract.js'
 const tk = createToolkit(contract) // .$context<AppCtx>() to type context in inject / mappers
 
 const findPlanet = tk.planet.find
-  .describe('Get one planet by id. Call planet_list first if you only have a name.')
-  .errors({ NOT_FOUND: ({ data }) => `No planet ${data.id}. Call planet_list for ids.` })
+  .describe(
+    'Get one planet by id. Call planet_list first if you only have a name.',
+  )
+  .errors({
+    NOT_FOUND: ({ data }) => `No planet ${data.id}. Call planet_list for ids.`,
+  })
 
 export const planetsMcp = tk.$toolset({
-  tools: [all(tk.planet, { exclude: [tk.planet.find] }), { planet_find: findPlanet }],
+  tools: [
+    all(tk.planet, { exclude: [tk.planet.find] }),
+    { planet_find: findPlanet },
+  ],
 })
 tk.$coverage({ toolsets: [planetsMcp] })
 
 export const tools = bindTools(planetsMcp, { app, context: () => ({ db }) })
-export const factory = createMcpFactory(tools, { name: 'planets', version: '1.0.0' })
+export const factory = createMcpFactory(tools, {
+  name: 'planets',
+  version: '1.0.0',
+})
 ```
 
 - In a toolset the object key is the tool name. Duplicates and collisions with generated host names are type errors naming the key.
@@ -61,11 +77,18 @@ export const factory = createMcpFactory(tools, { name: 'planets', version: '1.0.
 - `audit(toolsets)` in CI: missing descriptions (error), unclassified tools, schema roots (unions / allOf, recursion, non-object), more than 15 tools, names over 60 characters.
 - Identity comes from `info.authInfo` (HTTP: your verified token passed to `createMcpHandler(factory).fetch(req, { authInfo })`). stdio never sets it: `serveStdio((ctx) => factory({ ...ctx, authInfo }))`, with `serveStdio` from `@modelcontextprotocol/server/stdio`. Enforce roles in procedure middleware; annotations and `docs({ hidden: true })` are hints, not security.
 - OAuth over HTTP: check the token in the SDK at the HTTP edge, so a missing or bad token is a `401` challenge and the client can start sign-in. Map claims to the app's context in `context`. A gateway calling upstream as the user uses `client: (info) => createClient(…)` (built once per tool call, shared with mapper `call`). Full verifier and metadata setup: the package README, "OAuth".
-- Per-caller lists: `.visible((info) => boolean)` on a tool, `all(node, { visible })`, `$tool({ visible })`, `$host({ visible })`. The predicate gets `McpCallInfo` (not `context`) with `info.tool` = `{ name, path, meta }` of the tool being decided (`meta` the procedure's contract meta, `{}` for a composite; unset for `$host({ visible })`), so one `all({ visible })` predicate can filter by policy declared in meta; a hidden tool is left out of `tools/list` and a call to it answers like an unknown tool; host discovery, the `get_*` description, the `call_*` enum and annotations follow the caller's visible set.
+- Per-caller lists: `.visible((info) => boolean)` on a tool, `all(node, { visible })`, `$tool({ visible })`, `$host({ visible })`. The predicate gets `McpCallInfo` (not `context`) with `info.tool` = `{ name, path, meta }` of the tool being decided (`meta` the procedure's contract meta, `{}` for a composite; unset for `$host({ visible })`), so one `all({ visible })` predicate can filter by policy declared in meta; `bindTools(toolset, { …, visible })` adds one to every tool (inner host tools and composites too), and a tool's own must agree; a hidden tool is left out of `tools/list` and a call to it answers like an unknown tool; host discovery, the `get_*` description, the `call_*` enum and annotations follow the caller's visible set.
 - Scope step-up: `.scopes(['admin'])` (also `all` / `$tool`). Over HTTP a token missing one gets `403 insufficient_scope` (granted ∪ required scopes) before the call runs, and the client re-consents; a host's `call_*` challenges per inner tool (never one hidden from the caller). Toolkit only: `createMcpFactory(app, …)` declares no scopes. A non-OAuth scope string throws a `TypeError` at build time. No token, stdio, and `tools.call()` never challenge, so middleware still enforces. Hide a tool or step up into it, not both.
 
 ```ts
-import { createMcpHandler, getOAuthProtectedResourceMetadataUrl, type OAuthMetadata, type OAuthTokenVerifier, oauthMetadataResponse, requireBearerAuth } from '@modelcontextprotocol/server'
+import {
+  createMcpHandler,
+  getOAuthProtectedResourceMetadataUrl,
+  type OAuthMetadata,
+  type OAuthTokenVerifier,
+  oauthMetadataResponse,
+  requireBearerAuth,
+} from '@modelcontextprotocol/server'
 import { createMcpFactory } from '@ts-pf/mcp/sdk'
 import { PFError } from '@ts-pf/protocol'
 
@@ -85,19 +108,29 @@ const mcpHandler = createMcpHandler(
     // IdP claims → contract context; `extra` is verifier-defined, so check it.
     context: (info): AppCtx => {
       const sub = info.authInfo?.extra?.sub
-      if (typeof sub !== 'string') throw new PFError({ code: 'UNAUTHORIZED', message: 'Token has no subject' })
+      if (typeof sub !== 'string')
+        throw new PFError({
+          code: 'UNAUTHORIZED',
+          message: 'Token has no subject',
+        })
       return { db, user: { id: sub } }
     },
   }),
 )
 
 export async function fetchHandler(request: Request): Promise<Response> {
-  const metadata = oauthMetadataResponse(request, { oauthMetadata, resourceServerUrl })
+  const metadata = oauthMetadataResponse(request, {
+    oauthMetadata,
+    resourceServerUrl,
+  })
   if (metadata) return metadata
   const authInfo = await gate(request)
-  return authInfo instanceof Response ? authInfo : mcpHandler.fetch(request, { authInfo })
+  return authInfo instanceof Response
+    ? authInfo
+    : mcpHandler.fetch(request, { authInfo })
 }
 ```
+
 - Tests and agent frameworks: `tools.list(info)` / `tools.call(name, args, info)`, no transport. End to end: `createMcpHandler(factory).fetch` with the v2 `Client` and `versionNegotiation: { mode: 'auto' }` (the client defaults to the 2025 protocol).
 
 ## API
@@ -105,7 +138,7 @@ export async function fetchHandler(request: Request): Promise<Response> {
 - `mcp`, `McpEffect` (`'read' | 'write' | 'destructive'`), `McpMeta` (`@ts-pf/mcp/meta`)
 - `createToolkit` — root members `$context`, `$tool`, `$host`, `$toolset`, `$coverage`
 - `all`
-- `bindTools` — `{ app, context, interceptors?, onError?, maxResultChars?, search? }` or `{ client, context?, onError?, maxResultChars?, search? }` (`context` required when the toolkit's context type has required keys)
+- `bindTools` — `{ app, context, interceptors?, onError?, maxResultChars?, search?, visible? }` or `{ client, context?, onError?, maxResultChars?, search?, visible? }` (`context` required when the toolkit's context type has required keys)
 - `bm25Search()`, `denseSearch({ embed, minScore? })`, `hybridSearch({ embed, minScore? })` — `SearchFactory` values for `bindTools({ search })`; types `Embed`, `EmbedOptions`, `DenseSearchOptions`, `SearchFactory`, `SearchIndex`, `SearchDocument`, `SearchContext`
 - `audit` — `(toolsets, { maxTools? = 15, maxNameLength? = 60, missingDescription? = 'error' })` → `{ level, tool, message }[]`
 - `createMcpFactory` (`@ts-pf/mcp/sdk`) — `(app, { name, version, instructions?, listTtlMs?, context, interceptors?, onError?, maxResultChars? })` (`context` optional for an unbranded app) or `(tools, { name, version, instructions?, listTtlMs? })`
