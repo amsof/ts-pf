@@ -17,4 +17,4 @@ Requires Node.js 22+.
 
 Package pages and guides are generated from the files in this repository when the site builds. Edit the README or `docs/*.md`; do not edit the generated copies.
 
-Source: [github.com/crobinson42/ts-pf](https://github.com/crobinson42/ts-pf).
+Source: [github.com/amsof/ts-pf](https://github.com/amsof/ts-pf).

@@ -3,7 +3,7 @@
   "changelog": [
     "@changesets/changelog-github",
     {
-      "repo": "crobinson42/ts-pf"
+      "repo": "amsof/ts-pf"
     }
   ],
   "commit": false,

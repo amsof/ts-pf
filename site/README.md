@@ -4,7 +4,7 @@ ts-pf documentation site (Astro + Starlight). Private; not published to npm.
 
 `packages/docs` is the procedure-catalog library (`catalog()`, `docs()`). This workspace is the human docs site.
 
-Published at [crobinson42.github.io/ts-pf](https://crobinson42.github.io/ts-pf/) from `main`.
+Published at [amsof.github.io/ts-pf](https://amsof.github.io/ts-pf/) from `main`.
 
 ## Sources of truth
 

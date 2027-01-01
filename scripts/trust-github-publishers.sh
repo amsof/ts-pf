@@ -8,7 +8,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-repo=crobinson42/ts-pf
+repo=amsof/ts-pf
 file=release.yml
 
 npm_ver=$(npm --version)

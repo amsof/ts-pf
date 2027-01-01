@@ -1,6 +1,6 @@
 # @ts-pf/server
 
-`createImplementer()`, middleware, `mapStreamErrors`, `runProcedure`, `lookupProcedure`, `createLocalClient()`, and server call interceptors / `DedupePlugin` for [ts-pf](https://github.com/crobinson42/ts-pf#readme). Implements a contract from `@ts-pf/contract`. No `Request` / `Response` — HTTP is `@ts-pf/server-http`.
+`createImplementer()`, middleware, `mapStreamErrors`, `runProcedure`, `lookupProcedure`, `createLocalClient()`, and server call interceptors / `DedupePlugin` for [ts-pf](https://github.com/amsof/ts-pf#readme). Implements a contract from `@ts-pf/contract`. No `Request` / `Response` — HTTP is `@ts-pf/server-http`.
 
 ## Install
 
@@ -67,7 +67,7 @@ const create = impl.planet.create.handler(async ({ input }) => {
 })
 ```
 
-Serve it over HTTP with `FetchHandler` from `@ts-pf/server-http` — `new FetchHandler(app).handle(request, { prefix: '/rpc', context: (req) => ({ db, req }) })` — on Workers, Bun, Deno, Node, Hono, or Next.js: see [Serving FetchHandler](https://github.com/crobinson42/ts-pf#serving-fetchhandler). Message transports are `@ts-pf/message-server`.
+Serve it over HTTP with `FetchHandler` from `@ts-pf/server-http` — `new FetchHandler(app).handle(request, { prefix: '/rpc', context: (req) => ({ db, req }) })` — on Workers, Bun, Deno, Node, Hono, or Next.js: see [Serving FetchHandler](https://github.com/amsof/ts-pf#serving-fetchhandler). Message transports are `@ts-pf/message-server`.
 
 Server `DedupePlugin` keys every unary call by default, writes included; pass `key` to restrict it to reads.
 
@@ -265,7 +265,7 @@ export const app = impl.use(mapDomainErrors).router({
 - Unknown throws pass through unchanged and become `INTERNAL`, as does a `null`-status code. Both are logged by the `FetchHandler` default (`isUnexpectedError`).
 - A code that carries data: give `DomainError` a `data` field, pass it to the `PFError`, and add the schema to that code's entry on the contract (`{ ...clientErrors.BOOK_NOT_FOUND, data: schema }`), where it is checked like any declared `data`.
 - `MiddlewareFn` is a type-only import, so the middleware needs no implementer and fits `impl.use()` and a per-procedure `.use()` on any server. `domain-errors.ts` does not import `@ts-pf/server`; `map-domain-errors.ts` does (for `mapStreamErrors`), so a shared package that ships it lists `@ts-pf/server` as a peer dependency.
-- `.errors(clientErrors)` on every procedure is the simple choice, and it gives up per-procedure client error types. See [Error maps: shared or per procedure](https://github.com/crobinson42/ts-pf/blob/main/docs/evolution.md#error-maps-shared-or-per-procedure) for the trade-off and a base-set-plus-area pattern.
+- `.errors(clientErrors)` on every procedure is the simple choice, and it gives up per-procedure client error types. See [Error maps: shared or per procedure](https://github.com/amsof/ts-pf/blob/main/docs/evolution.md#error-maps-shared-or-per-procedure) for the trade-off and a base-set-plus-area pattern.
 
 ## Policy from contract meta
 
@@ -316,7 +316,7 @@ export const app = authed.router({
 - Shared policy goes on a base builder: `const locations = procedure.meta({ ... })`, then `locations.input(...)`. `.meta()` merges shallowly, so a later `.meta({ api })` replaces the whole `api` value.
 - Server call interceptors get the same object as `meta`; `getProcedureMeta(procedure)` reads it from a `lookupProcedure` result. Over HTTP, `HandlerPlugin.onProcedure` sees it before the body is read (`@ts-pf/server-http`).
 
-Runnable: [`examples/policy`](https://github.com/crobinson42/ts-pf/tree/main/examples/policy).
+Runnable: [`examples/policy`](https://github.com/amsof/ts-pf/tree/main/examples/policy).
 
 ## Middleware and handler notes
 
@@ -335,4 +335,4 @@ Runnable: [`examples/policy`](https://github.com/crobinson42/ts-pf/tree/main/exa
 
 ## Agent docs
 
-This package ships [`agent/server.md`](https://github.com/crobinson42/ts-pf/blob/main/packages/server/agent/server.md) (`node_modules/@ts-pf/server/agent/server.md`).
+This package ships [`agent/server.md`](https://github.com/amsof/ts-pf/blob/main/packages/server/agent/server.md) (`node_modules/@ts-pf/server/agent/server.md`).

@@ -20,7 +20,7 @@ New published packages start at `0.0.0`, need a changeset, and must be added to 
 
 ## Release
 
-On `main`, the [release workflow](../.github/workflows/release.yml) opens a **Version packages** PR when unpublished changesets exist. Merging that PR publishes to npm as `latest`, pushes git tags, and creates GitHub Releases (`changesets/action` `publish-script`). The same workflow deploys the Starlight site (`site/`) to [crobinson42.github.io/ts-pf](https://crobinson42.github.io/ts-pf/).
+On `main`, the [release workflow](../.github/workflows/release.yml) opens a **Version packages** PR when unpublished changesets exist. Merging that PR publishes to npm as `latest`, pushes git tags, and creates GitHub Releases (`changesets/action` `publish-script`). The same workflow deploys the Starlight site (`site/`) to [amsof.github.io/ts-pf](https://amsof.github.io/ts-pf/).
 
 The action's default `github-token` (the workflow `GITHUB_TOKEN`) can only open that PR if the repo allows it: **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. Also set **Read and write permissions**. After changing this, re-run the `release` workflow.
 
@@ -44,7 +44,7 @@ Published packages' internal `@ts-pf/*` dependencies are `^` plus the current wo
 
 1. Reserve is already done (`@ts-pf` on npm).
 2. Each `@ts-pf/*` package has a [trusted publisher](https://docs.npmjs.com/trusted-publishers). Fields are case-sensitive and cannot be edited later (delete + recreate):
-   - Organization or user: `crobinson42`
+   - Organization or user: `amsof`
    - Repository: `ts-pf`
    - Workflow filename: `release.yml` (filename only, including `.yml` — not `release`, not `.github/workflows/release.yml`)
    - Environment: leave empty
@@ -58,6 +58,6 @@ Published packages' internal `@ts-pf/*` dependencies are `^` plus the current wo
    ```
 
    The first `npm trust` prompts for 2FA. Enable **skip 2FA for 5 minutes** on npmjs.com so the rest of the loop can finish.
-3. Enable **Settings → Actions → General → Workflow permissions**: **Read and write permissions** and **Allow GitHub Actions to create and approve pull requests** (`https://github.com/crobinson42/ts-pf/settings/actions`).
+3. Enable **Settings → Actions → General → Workflow permissions**: **Read and write permissions** and **Allow GitHub Actions to create and approve pull requests** (`https://github.com/amsof/ts-pf/settings/actions`).
 4. Push / merge to `main`. The release workflow opens the version PR.
 5. Merge the version PR. Packages publish to `latest`, and the action pushes tags and opens GitHub Releases.

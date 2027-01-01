@@ -1,6 +1,6 @@
 # @ts-pf/client
 
-`createClient()`, `Link`, `intercept()` / `CallPlugin`, `RetryPlugin` / `DedupePlugin` / `CachePlugin`, `asResult()`, and `isLocalFailure()` for [ts-pf](https://github.com/crobinson42/ts-pf#readme). A typed proxy over any `Link`; the Fetch link is `@ts-pf/client-http`. Never imports server code.
+`createClient()`, `Link`, `intercept()` / `CallPlugin`, `RetryPlugin` / `DedupePlugin` / `CachePlugin`, `asResult()`, and `isLocalFailure()` for [ts-pf](https://github.com/amsof/ts-pf#readme). A typed proxy over any `Link`; the Fetch link is `@ts-pf/client-http`. Never imports server code.
 
 ## Install
 
@@ -57,7 +57,7 @@ const client = createClient<typeof contract>(new FetchLink({ url: '/rpc' }), {
 })
 ```
 
-Happy path with the matching server: [root README](https://github.com/crobinson42/ts-pf#readme). Message links (`PortLink` / `WsLink` / `StdioLink`) are `@ts-pf/message-client`.
+Happy path with the matching server: [root README](https://github.com/amsof/ts-pf#readme). Message links (`PortLink` / `WsLink` / `StdioLink`) are `@ts-pf/message-client`.
 
 ## API
 
@@ -68,4 +68,4 @@ Happy path with the matching server: [root README](https://github.com/crobinson4
 
 ## Agent docs
 
-This package ships [`agent/client.md`](https://github.com/crobinson42/ts-pf/blob/main/packages/client/agent/client.md) (`node_modules/@ts-pf/client/agent/client.md`).
+This package ships [`agent/client.md`](https://github.com/amsof/ts-pf/blob/main/packages/client/agent/client.md) (`node_modules/@ts-pf/client/agent/client.md`).

@@ -2,7 +2,7 @@
 
 ## Checklist
 
-Rules: [`.agents/rules.md`](https://github.com/crobinson42/ts-pf/blob/main/.agents/rules.md). Contributor guide: [`CONTRIBUTING.md`](https://github.com/crobinson42/ts-pf/blob/main/CONTRIBUTING.md).
+Rules: [`.agents/rules.md`](https://github.com/amsof/ts-pf/blob/main/.agents/rules.md). Contributor guide: [`CONTRIBUTING.md`](https://github.com/amsof/ts-pf/blob/main/CONTRIBUTING.md).
 
 - [ ] `npm run lint && npm run lint:root && npm run check:skills && npm run check:deps && npm run type-check && npm test && npm run build && npm run check:exports && npm run check:snippets` passes locally
 - [ ] A published `packages/*` package changed → `.changeset/*.md` added (`npx changeset`)

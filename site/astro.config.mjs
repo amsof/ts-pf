@@ -3,7 +3,7 @@ import { defineConfig } from 'astro/config'
 import starlightLinksValidator from 'starlight-links-validator'
 
 export default defineConfig({
-  site: 'https://crobinson42.github.io',
+  site: 'https://amsof.github.io',
   base: '/ts-pf',
   integrations: [
     starlight({
@@ -15,7 +15,7 @@ export default defineConfig({
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/crobinson42/ts-pf',
+          href: 'https://github.com/amsof/ts-pf',
         },
       ],
       sidebar: [

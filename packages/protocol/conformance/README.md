@@ -10,7 +10,7 @@ Language-neutral test vectors for [`PROTOCOL.md`](../PROTOCOL.md). A client in a
 
 The files are data, not schemas: plain JSON, readable without a validator. They ship in the `@ts-pf/protocol` npm package (`conformance/`), and TypeScript can import them typed from `@ts-pf/protocol/conformance`.
 
-Building a client from scratch? The guide [Clients in other languages](https://github.com/crobinson42/ts-pf/blob/main/docs/other-languages.md) puts the spec, the fixtures, and code generation in order.
+Building a client from scratch? The guide [Clients in other languages](https://github.com/amsof/ts-pf/blob/main/docs/other-languages.md) puts the spec, the fixtures, and code generation in order.
 
 ## Getting the files
 
