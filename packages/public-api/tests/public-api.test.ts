@@ -147,6 +147,16 @@ describe('/mcp', () => {
     )
   })
 
+  it('lists a tool of your own toolset only when its scope is allowed', async () => {
+    const shelf = api({
+      mcp: { toolset: toolkit.$toolset({ tools: all(toolkit.books) }) },
+    })
+    const reader = await (await connect(shelf, 'reader')).names()
+    const writer = await (await connect(shelf, 'writer')).names()
+    expect(reader).toEqual(['books_list'])
+    expect(writer).toContain('books_rename')
+  })
+
   it('takes a toolset of your own, and checks each call a tool makes', async () => {
     const toolset = toolkit.$toolset({
       tools: {
