@@ -1,5 +1,22 @@
 # @ts-pf/public-api
 
+## 1.10.0
+
+### Minor Changes
+
+- [#125](https://github.com/amsof/ts-pf/pull/125) [`667ae1a`](https://github.com/amsof/ts-pf/commit/667ae1ac683caf2128341f37147895244fca5e9a) Thanks [@crobinson42](https://github.com/crobinson42)! - `mcp({ retryKey: 'id' })`, also `expose({ retryKey })`, names the input field that makes a repeated call safe. A write or destructive tool is listed with `idempotentHint: true`, and `audit()` reports an error when the model is not asked for the field, such as an id made in `.inject()`: that gives each repeat a new id, so the work is done twice. The docs now also cover limiting refused tokens and caching the test of committed API documents.
+
+### Patch Changes
+
+- Updated dependencies [[`667ae1a`](https://github.com/amsof/ts-pf/commit/667ae1ac683caf2128341f37147895244fca5e9a)]:
+  - @ts-pf/mcp@1.10.0
+  - @ts-pf/docs@1.10.0
+  - @ts-pf/http@1.10.0
+  - @ts-pf/openapi@1.10.0
+  - @ts-pf/protocol@1.10.0
+  - @ts-pf/server@1.10.0
+  - @ts-pf/server-http@1.10.0
+
 ## 1.9.0
 
 ### Minor Changes
