@@ -1,5 +1,9 @@
 import type { ContractClient } from '@ts-pf/contract'
-import type { CallInterceptor, ImplementedRouter } from '@ts-pf/server'
+import type {
+  CallInterceptor,
+  ImplementedRouter,
+  ProcedureValidation,
+} from '@ts-pf/server'
 import { type BoundTool, bindTool } from './bound-tool.js'
 import { type CallOptions, callTool } from './call.js'
 import type { McpOnError } from './error-text.js'
@@ -39,6 +43,8 @@ export type AppBinding<T, Ctx> = CallPipelineOptions &
     context: (info: McpCallInfo) => MaybePromise<Ctx>
     /** Server `CallInterceptor`s, passed straight to `runProcedure`. */
     interceptors?: readonly CallInterceptor[]
+    /** As `FetchHandler`'s: `{ output: true }` checks what a handler returns. */
+    validation?: ProcedureValidation
   }
 
 /**
@@ -181,7 +187,7 @@ export function bindTools(
 ): McpTools {
   const executor =
     'app' in binding
-      ? appExecutor(binding.app, binding.context, binding.interceptors)
+      ? appExecutor(binding.app, binding.context, binding)
       : clientExecutor(binding.client, binding.context)
   return bindToolset(restrict(toolsetSpec(toolset), binding.visible), {
     executor,

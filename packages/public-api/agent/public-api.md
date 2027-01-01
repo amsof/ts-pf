@@ -68,6 +68,7 @@ export const api = createPublicApi(app, {
 - The scope check runs in both doors by itself. Don't declare its error: the catalog and OpenAPI list `UNAUTHORIZED` (401) and `MISSING_SCOPE` (403, `data: { scope }`) on every procedure. Rename with `codes: { unauthorized, missingScope }`.
 - `/mcp` has a tool per procedure and lists the ones the token's scopes allow. Shape them with `mcp: { toolset, instructions }`; build `toolset` with `createToolkit(contract).$context<Ctx>()` from `@ts-pf/mcp` and keep `$coverage`.
 - Limits, plan levels and other policy: your own meta key beside `expose()`, read in `.use()` middleware (inside the scope check). `interceptors` go around it.
+- Outputs are always validated, so an undeclared field is stripped and a wrong one is a 500. `context.resHeaders` is there on `/v1` only: check before you set a header.
 - `onError(error, { request, path, tool? })` gets the errors of both doors (not a refused token); filter with `isUnexpectedError` from `@ts-pf/protocol`.
 - Commit `spec.catalog` and `spec.openapi(url)`; compare with `diffCatalog` from `@ts-pf/codegen`. Breaking = MAJOR = a new path; serve the old spec beside it.
 

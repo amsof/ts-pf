@@ -138,10 +138,10 @@ export async function fetchHandler(request: Request): Promise<Response> {
 - `mcp`, `McpEffect` (`'read' | 'write' | 'destructive'`), `McpMeta` (`@ts-pf/mcp/meta`)
 - `createToolkit` — root members `$context`, `$tool`, `$host`, `$toolset`, `$coverage`
 - `all`
-- `bindTools` — `{ app, context, interceptors?, onError?, maxResultChars?, search?, visible? }` or `{ client, context?, onError?, maxResultChars?, search?, visible? }` (`context` required when the toolkit's context type has required keys)
+- `bindTools` — `{ app, context, interceptors?, validation?, onError?, maxResultChars?, search?, visible? }` or `{ client, context?, onError?, maxResultChars?, search?, visible? }` (`context` required when the toolkit's context type has required keys)
 - `bm25Search()`, `denseSearch({ embed, minScore? })`, `hybridSearch({ embed, minScore? })` — `SearchFactory` values for `bindTools({ search })`; types `Embed`, `EmbedOptions`, `DenseSearchOptions`, `SearchFactory`, `SearchIndex`, `SearchDocument`, `SearchContext`
 - `audit` — `(toolsets, { maxTools? = 15, maxNameLength? = 60, missingDescription? = 'error' })` → `{ level, tool, message }[]`
-- `createMcpFactory` (`@ts-pf/mcp/sdk`) — `(app, { name, version, instructions?, listTtlMs?, context, interceptors?, onError?, maxResultChars? })` (`context` optional for an unbranded app) or `(tools, { name, version, instructions?, listTtlMs? })`
+- `createMcpFactory` (`@ts-pf/mcp/sdk`) — `(app, { name, version, instructions?, listTtlMs?, context, interceptors?, validation?, onError?, maxResultChars? })` (`context` optional for an unbranded app) or `(tools, { name, version, instructions?, listTtlMs? })`
 - `McpTools` — `{ list(info?), call(name, args, info?), scopesFor?(name, args, info?) }` (`scopesFor` async)
 - `McpCallInfo` — `{ authInfo?, requestInfo?, signal?, inputResponses?, era?, tool? }`; `tool` is `McpToolInfo` `{ name, path, meta }` (frozen) of the tool being called (the inner tool for a host call) or, in a `.visible()` predicate, decided
 - `McpToolDefinition`
