@@ -1,5 +1,13 @@
 # @ts-pf/codegen
 
+## 1.8.1
+
+### Patch Changes
+
+- [#118](https://github.com/amsof/ts-pf/pull/118) [`4f5e5aa`](https://github.com/amsof/ts-pf/commit/4f5e5aa3f1c4c39fdccef609156c88033f8507e3) Thanks [@crobinson42](https://github.com/crobinson42)! - The repository moved to [github.com/amsof/ts-pf](https://github.com/amsof/ts-pf) and the docs site to [amsof.github.io/ts-pf](https://amsof.github.io/ts-pf/). Package metadata, READMEs, and agent docs link to the new addresses.
+- Updated dependencies [[`4f5e5aa`](https://github.com/amsof/ts-pf/commit/4f5e5aa3f1c4c39fdccef609156c88033f8507e3)]:
+  - @ts-pf/docs@1.8.1
+
 ## 1.8.0
 
 ### Patch Changes
