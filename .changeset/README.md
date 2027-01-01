@@ -51,7 +51,7 @@ Published packages' internal `@ts-pf/*` dependencies are `^` plus the current wo
    - **Allow `npm publish`**. Configs created after 3 Sep 2026 default to `npm stage publish` only; Changesets runs `npm publish` and npm reports that mismatch as `ENEEDAUTH`.
    Do not set `NPM_TOKEN`. Do not pass `registry-url` to `actions/setup-node` (an empty `_authToken` makes npm skip OIDC). `id-token: write` is enough. The release job runs `scripts/probe-npm-oidc.mjs` before publish so a failed exchange prints the registry message instead of a bare `ENEEDAUTH`.
 
-   A 404 `OIDC token exchange error - package not found` means **no matching trusted publisher**, not that the package is unpublished. Confirm on the package Settings page, or create them all locally with interactive 2FA (`npm` ≥ 11.15.0; a bypass-2FA GAT will 403):
+   A 404 `OIDC token exchange error - package not found` means **no matching trusted publisher**, not that the package is unpublished. Confirm on the package Settings page, or set them all locally (the script replaces a publisher that names another repository) with interactive 2FA (`npm` ≥ 11.15.0; a bypass-2FA GAT will 403):
 
    ```sh
    bash scripts/trust-github-publishers.sh

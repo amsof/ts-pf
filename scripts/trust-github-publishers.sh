@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Create a GitHub Actions trusted publisher on every published @ts-pf/* package.
+# Point the trusted publisher of every published @ts-pf/* package at this
+# repository's release workflow. npm keeps one publisher per package and cannot
+# edit it, so one that differs is revoked first. Safe to re-run: a package that
+# already matches is skipped.
 # Run locally with interactive 2FA (npm login / web auth). A granular access
 # token with bypass-2FA cannot call `npm trust`.
 #
@@ -33,13 +36,35 @@ if [[ ${#pkgs[@]} -eq 0 ]]; then
   exit 1
 fi
 
-echo "Creating GitHub trusted publishers:"
+echo "Setting GitHub trusted publishers:"
 echo "  repo $repo  workflow $file  --allow-publish"
 printf '  %s\n' "${pkgs[@]}"
 echo
 
+# Reads `npm trust list --json` (one JSON object per publisher, or nothing).
+# Prints "ok" if one already matches, otherwise the id of each to revoke.
+plan='
+const [repository, file] = process.argv.slice(1)
+const text = require("node:fs").readFileSync(0, "utf8")
+const found = (text.match(/^\{[\s\S]*?^\}/gm) ?? []).map((s) => JSON.parse(s))
+const matches = (p) =>
+  p.type === "github" && p.repository === repository && p.file === file &&
+  !p.environment && p.permissions?.includes("createPackage")
+console.log(found.some(matches) ? "ok" : found.map((p) => p.id).join("\n"))
+'
+
 for pkg in "${pkgs[@]}"; do
   echo "== $pkg"
+  current=$(npm trust list "$pkg" --json)
+  ids=$(node -e "$plan" "$repo" "$file" <<<"$current")
+  if [[ $ids == ok ]]; then
+    echo "already set"
+    continue
+  fi
+  for id in $ids; do
+    npm trust revoke "$pkg" --id "$id"
+    sleep 2
+  done
   npm trust github "$pkg" --file "$file" --repo "$repo" --allow-publish -y
   sleep 2
 done
