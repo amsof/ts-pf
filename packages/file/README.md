@@ -1,6 +1,6 @@
 # @ts-pf/file
 
-Opt-in `MultipartCodec` for `File` / `Blob` attachments in [ts-pf](https://github.com/crobinson42/ts-pf#readme). JSON calls stay JSON; a call whose input or output contains a `Blob` goes as `multipart/form-data` with the JSON envelope in part `rpc`. Same contracts, same typed errors.
+Opt-in `MultipartCodec` for `File` / `Blob` attachments in [ts-pf](https://github.com/amsof/ts-pf#readme). JSON calls stay JSON; a call whose input or output contains a `Blob` goes as `multipart/form-data` with the JSON envelope in part `rpc`. Same contracts, same typed errors.
 
 ## Install
 
@@ -69,8 +69,8 @@ await client.avatar.upload({ userId: 'u1', image }) // sent as multipart/form-da
 - Check credentials from headers in a `HandlerPlugin.onRequest`, which runs before decode. Throw `new PFError({ code: 'UNAUTHORIZED', status: 401 })` (a code that is not a protocol code needs its `status`, or it is a 400; a plain `Error` is a 500). It runs for every request under the prefix: list it after `CORSPlugin` so preflights are answered first, and limit it to `multipart/form-data` requests or the upload paths so public procedures still work.
 - For large files, upload to storage directly (a presigned URL from a procedure) or serve a plain route that streams the body.
 
-`MultipartCodec` wraps `JsonCodec` (override with `{ inner }`). Wire details: [`PROTOCOL.md`](https://github.com/crobinson42/ts-pf/blob/main/packages/protocol/PROTOCOL.md) (Binary attachments). Serving `handler`: [root README](https://github.com/crobinson42/ts-pf#serving-fetchhandler).
+`MultipartCodec` wraps `JsonCodec` (override with `{ inner }`). Wire details: [`PROTOCOL.md`](https://github.com/amsof/ts-pf/blob/main/packages/protocol/PROTOCOL.md) (Binary attachments). Serving `handler`: [root README](https://github.com/amsof/ts-pf#serving-fetchhandler).
 
 ## Agent docs
 
-This package ships [`agent/file.md`](https://github.com/crobinson42/ts-pf/blob/main/packages/file/agent/file.md) (`node_modules/@ts-pf/file/agent/file.md`).
+This package ships [`agent/file.md`](https://github.com/amsof/ts-pf/blob/main/packages/file/agent/file.md) (`node_modules/@ts-pf/file/agent/file.md`).

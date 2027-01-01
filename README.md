@@ -2,7 +2,7 @@
 
 TypeScript Procedure Factory — a contract-first, end-to-end type-safe RPC library.
 
-Source: [github.com/crobinson42/ts-pf](https://github.com/crobinson42/ts-pf)
+Source: [github.com/amsof/ts-pf](https://github.com/amsof/ts-pf)
 
 **This procedure model, any pipe.** oRPC-like DX without the dual-protocol platform. You write a contract, implement it on the server, and call it from a client that never imports server code. Fetch is the default adapter, not the runtime.
 
@@ -50,7 +50,7 @@ Wire spec: [packages/protocol/PROTOCOL.md](packages/protocol/PROTOCOL.md).
 
 ## Guides
 
-Prose for humans, between this README and the wire spec. Index: [`docs/README.md`](docs/README.md). The same pages (plus every package README) are published at [crobinson42.github.io/ts-pf](https://crobinson42.github.io/ts-pf/).
+Prose for humans, between this README and the wire spec. Index: [`docs/README.md`](docs/README.md). The same pages (plus every package README) are published at [amsof.github.io/ts-pf](https://amsof.github.io/ts-pf/).
 
 - [Tutorial](docs/tutorial.md): install, contract, implementer, `FetchHandler`, `createClient`.
 - [Concepts](docs/concepts.md): contract vs implementer vs app, context, middleware, links, codecs, the three interceptor kinds, validation defaults.
@@ -70,7 +70,7 @@ Add one line to your project's `AGENTS.md` (or `CLAUDE.md`). `npx @ts-pf/contrac
 This project uses ts-pf. Before touching contracts, servers, clients, codecs or MCP tools, read `node_modules/@ts-pf/contract/agent/ts-pf.md`.
 ```
 
-The files are plain markdown read by path, so there is no install step, no postinstall script, and no required tool; `npm update` updates them with the code. Without a `node_modules` folder (pnpm or Yarn PnP) read the same files from [`packages/<pkg>/agent/`](packages) in this repo at your installed tag, or from the docs site, which serves the latest copy and an [`llms.txt`](https://crobinson42.github.io/ts-pf/llms.txt) index.
+The files are plain markdown read by path, so there is no install step, no postinstall script, and no required tool; `npm update` updates them with the code. Without a `node_modules` folder (pnpm or Yarn PnP) read the same files from [`packages/<pkg>/agent/`](packages) in this repo at your installed tag, or from the docs site, which serves the latest copy and an [`llms.txt`](https://amsof.github.io/ts-pf/llms.txt) index.
 
 Tools that sync skills from `node_modules` (`npx skills experimental_sync`) can also pick up the one stub skill `ts-pf` that `@ts-pf/contract` ships; it only points at the same entry file. Never put a sync on `@ts-pf/*`'s `postinstall`. Index of every agent doc: [`skills/README.md`](skills/README.md) (not published, not an authoring home). Do not add a published `@ts-pf/skills` package.
 

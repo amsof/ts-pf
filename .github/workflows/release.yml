@@ -14,10 +14,10 @@ name: release
 # Requires Settings → Actions → General → Workflow permissions:
 #   - Read and write permissions
 #   - Allow GitHub Actions to create and approve pull requests
-# https://github.com/crobinson42/ts-pf/settings/actions
+# https://github.com/amsof/ts-pf/settings/actions
 #
 # npm trusted publisher on each @ts-pf/* package (filename only, case-sensitive):
-#   user crobinson42, repo ts-pf, workflow release.yml, environment empty,
+#   organization amsof, repo ts-pf, workflow release.yml, environment empty,
 #   allow npm publish (not stage-only — that is the default after 3 Sep 2026).
 # Do not set registry-url on setup-node: it writes an empty _authToken and
 # npm then skips OIDC (ENEEDAUTH).

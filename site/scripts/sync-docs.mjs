@@ -3,8 +3,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SITE_BASE = '/ts-pf'
-const SITE_ORIGIN = 'https://crobinson42.github.io'
-const GITHUB = 'https://github.com/crobinson42/ts-pf'
+const SITE_ORIGIN = 'https://amsof.github.io'
+const GITHUB = 'https://github.com/amsof/ts-pf'
 const GITHUB_BLOB = `${GITHUB}/blob/main/`
 const GITHUB_TREE = `${GITHUB}/tree/main/`
 
@@ -343,9 +343,7 @@ function rewriteHref(href, fromDir) {
 }
 
 function rewriteRemote(href) {
-  const repo = href.match(
-    /^https:\/\/github\.com\/crobinson42\/ts-pf\/?(?:#(.*))?$/,
-  )
+  const repo = href.match(/^https:\/\/github\.com\/amsof\/ts-pf\/?(?:#(.*))?$/)
   if (repo) {
     const hash = repo[1]
     if (!hash) return href
@@ -355,7 +353,7 @@ function rewriteRemote(href) {
     return `${SITE_BASE}/getting-started/#${hash}`
   }
   const blob = href.match(
-    /^https:\/\/github\.com\/crobinson42\/ts-pf\/(?:blob|tree)\/main\/(.+)$/,
+    /^https:\/\/github\.com\/amsof\/ts-pf\/(?:blob|tree)\/main\/(.+)$/,
   )
   if (blob) {
     const [pathPart, hash] = splitHash(blob[1])

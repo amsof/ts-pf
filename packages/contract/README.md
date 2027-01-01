@@ -1,6 +1,6 @@
 # @ts-pf/contract
 
-`procedure` / `router`, schema adapters, nested routers, typed errors, and infer types for [ts-pf](https://github.com/crobinson42/ts-pf#readme). The contract is the one file both server and client import. No HTTP, no runtime.
+`procedure` / `router`, schema adapters, nested routers, typed errors, and infer types for [ts-pf](https://github.com/amsof/ts-pf#readme). The contract is the one file both server and client import. No HTTP, no runtime.
 
 ## Install
 
@@ -161,7 +161,7 @@ export const client: ContractClient<typeof contract> = createClient(
 )
 ```
 
-Serving `app` over HTTP (`FetchHandler`) and the rest of the happy path: [root README](https://github.com/crobinson42/ts-pf#readme).
+Serving `app` over HTTP (`FetchHandler`) and the rest of the happy path: [root README](https://github.com/amsof/ts-pf#readme).
 
 ## API
 
@@ -176,4 +176,4 @@ Serving `app` over HTTP (`FetchHandler`) and the rest of the happy path: [root R
 
 ## Agent docs
 
-This package ships [`agent/contract.md`](https://github.com/crobinson42/ts-pf/blob/main/packages/contract/agent/contract.md) and the entry file [`agent/ts-pf.md`](https://github.com/crobinson42/ts-pf/blob/main/packages/contract/agent/ts-pf.md) (Fetch happy path plus a catalog of every `@ts-pf/*` package, installed or not). Point your `AGENTS.md` at `node_modules/@ts-pf/contract/agent/ts-pf.md`: run `npx @ts-pf/contract` (in a project that has this package installed) to add the line. It appends to `AGENTS.md`, else `CLAUDE.md`, else creates `AGENTS.md`; re-running changes nothing; `--dry-run` previews, `--file <path>` picks the file (Claude Code reads only `CLAUDE.md`, so use `--file CLAUDE.md` if you keep both).
+This package ships [`agent/contract.md`](https://github.com/amsof/ts-pf/blob/main/packages/contract/agent/contract.md) and the entry file [`agent/ts-pf.md`](https://github.com/amsof/ts-pf/blob/main/packages/contract/agent/ts-pf.md) (Fetch happy path plus a catalog of every `@ts-pf/*` package, installed or not). Point your `AGENTS.md` at `node_modules/@ts-pf/contract/agent/ts-pf.md`: run `npx @ts-pf/contract` (in a project that has this package installed) to add the line. It appends to `AGENTS.md`, else `CLAUDE.md`, else creates `AGENTS.md`; re-running changes nothing; `--dry-run` previews, `--file <path>` picks the file (Claude Code reads only `CLAUDE.md`, so use `--file CLAUDE.md` if you keep both).

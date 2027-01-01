@@ -12,6 +12,6 @@ Human-oriented guides that sit between the root [README](../README.md) (happy pa
 | [Testing](testing.md) | In-process testing through a `fetch` stub or `createLocalClient`, declared errors, middleware context, streams, running the repo's examples |
 | [Coming from tRPC / oRPC](coming-from-trpc-orpc.md) | Name mapping tables and a factual list of what is different |
 
-The Starlight site at [`site/`](../site) publishes these pages (and every package README) to [crobinson42.github.io/ts-pf](https://crobinson42.github.io/ts-pf/). Edit the files in this folder, not the generated copies.
+The Starlight site at [`site/`](../site) publishes these pages (and every package README) to [amsof.github.io/ts-pf](https://amsof.github.io/ts-pf/). Edit the files in this folder, not the generated copies.
 
 Contributor docs are elsewhere: [`CONTRIBUTING.md`](../CONTRIBUTING.md) (setup, verify chain, releases), [`DECISIONS.md`](../DECISIONS.md) (why each lock exists), `.agents/rules.md` (the rules themselves).

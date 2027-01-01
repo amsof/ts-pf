@@ -551,7 +551,7 @@ Proposals and evidence:
 
 - Proposal A: [@ts-pf/mcp — Design Exploration](https://claude.ai/artifact/BsqvP8MuUGk9XgViQx4z8L)
 - Proposals B and C: the two agent evaluations you shared on Oct 25, 2026
-- ts-pf repository at commit `9d310c3` ([GitHub](https://github.com/crobinson42/ts-pf))
+- ts-pf repository at commit `9d310c3` ([GitHub](https://github.com/amsof/ts-pf))
 - Typing spike and SDK prototype: built in this session against the real `@ts-pf/contract` / `@ts-pf/server` dist and `@modelcontextprotocol/server@2.4.0` / `@modelcontextprotocol/client@2.4.0`. Files are in the session workspace (`spike/`, `mcp-spike/`) and can be shared on request.
 
 MCP and SDK:

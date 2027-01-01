@@ -11,7 +11,7 @@ Keep every `@ts-pf/*` package on the same major (they release together on one ve
 1. `ls node_modules/@ts-pf` lists what is installed.
 2. Before you touch a package's API, read `node_modules/@ts-pf/<pkg>/agent/<pkg>.md` (for `server-http`: `node_modules/@ts-pf/server-http/agent/server-http.md`). It matches the installed version.
 3. If the task needs a package that is **not** installed, find it in the catalog, run `npm i @ts-pf/<pkg>@^<major>` (`<major>` = the installed `@ts-pf/contract` major), then read its file. Do not invent an API from a package name. Do not assume an opt-in package is already a dependency, and do not import one because this catalog mentioned it.
-4. Without `node_modules` (pnpm PnP, Yarn PnP): read the same file from the package's repo folder, `packages/<pkg>/agent/<pkg>.md` in `github.com/crobinson42/ts-pf` at the installed tag, or the latest copies listed at `https://crobinson42.github.io/ts-pf/llms.txt`.
+4. Without `node_modules` (pnpm PnP, Yarn PnP): read the same file from the package's repo folder, `packages/<pkg>/agent/<pkg>.md` in `github.com/amsof/ts-pf` at the installed tag, or the latest copies listed at `https://amsof.github.io/ts-pf/llms.txt`.
 
 ## Do
 
@@ -83,8 +83,8 @@ When the user asks for something in the left column that is not installed, propo
 
 - [`ts-pf/compose.md`](ts-pf/compose.md): feature slices, two servers from one codebase, and the lint rule that keeps server imports out of browser bundles. Read it when you split a server or write client UI.
 - [`ts-pf/opt-in.md`](ts-pf/opt-in.md): happy-path snippets for file, stream, SSE, message, catalog / OpenAPI / codegen, SWR, mvc-kit, Astro, and MCP.
-- Changing a contract clients already use: [Evolving a contract](https://github.com/crobinson42/ts-pf/blob/main/docs/evolution.md).
-- Calling the server from Dart, Swift, Kotlin, Python, Go: [Clients in other languages](https://github.com/crobinson42/ts-pf/blob/main/docs/other-languages.md).
+- Changing a contract clients already use: [Evolving a contract](https://github.com/amsof/ts-pf/blob/main/docs/evolution.md).
+- Calling the server from Dart, Swift, Kotlin, Python, Go: [Clients in other languages](https://github.com/amsof/ts-pf/blob/main/docs/other-languages.md).
 
 ## Names
 

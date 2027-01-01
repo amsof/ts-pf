@@ -20,12 +20,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/crobinson42/ts-pf.git",
+    "url": "git+https://github.com/amsof/ts-pf.git",
     "directory": "packages/protocol"
   },
-  "homepage": "https://github.com/crobinson42/ts-pf/tree/main/packages/protocol#readme",
+  "homepage": "https://github.com/amsof/ts-pf/tree/main/packages/protocol#readme",
   "bugs": {
-    "url": "https://github.com/crobinson42/ts-pf/issues"
+    "url": "https://github.com/amsof/ts-pf/issues"
   },
   "type": "module",
   "sideEffects": false,

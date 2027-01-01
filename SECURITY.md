@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report vulnerabilities privately through GitHub's private vulnerability reporting for this repository: open <https://github.com/crobinson42/ts-pf/security/advisories/new> (the **Security** tab → **Report a vulnerability**). Do not open a public issue or pull request for a security problem.
+Report vulnerabilities privately through GitHub's private vulnerability reporting for this repository: open <https://github.com/amsof/ts-pf/security/advisories/new> (the **Security** tab → **Report a vulnerability**). Do not open a public issue or pull request for a security problem.
 
 Include the affected `@ts-pf/*` package and version, a minimal reproduction, and the impact you see (for example: a request body that bypasses `RequestLimitPlugin`, a codec that leaks `cause` or a stack onto the wire, a message frame that crashes a `PortHandler`). You will get an acknowledgement within a week. Fixes ship as a patch release of the affected packages through the normal [release flow](CONTRIBUTING.md#releasing), with a GitHub Security Advisory when the issue warrants one.
 

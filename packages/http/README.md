@@ -1,6 +1,6 @@
 # @ts-pf/http
 
-HTTP wire helpers for [ts-pf](https://github.com/crobinson42/ts-pf#readme): `JsonCodec`, the `RpcCodec` interface, `PROTOCOL_HEADER`, `joinProcedurePath` / `parseProcedurePath`, `httpStatus`, and the content-type / body-source helpers the wrapping codecs share. `FetchHandler` (`@ts-pf/server-http`) and `FetchLink` (`@ts-pf/client-http`) are built on these; use them directly for a raw `fetch` call, a custom codec, or your own adapter. Does **not** include `FetchHandler` or `FetchLink`.
+HTTP wire helpers for [ts-pf](https://github.com/amsof/ts-pf#readme): `JsonCodec`, the `RpcCodec` interface, `PROTOCOL_HEADER`, `joinProcedurePath` / `parseProcedurePath`, `httpStatus`, and the content-type / body-source helpers the wrapping codecs share. `FetchHandler` (`@ts-pf/server-http`) and `FetchLink` (`@ts-pf/client-http`) are built on these; use them directly for a raw `fetch` call, a custom codec, or your own adapter. Does **not** include `FetchHandler` or `FetchLink`.
 
 ## Install
 
@@ -51,7 +51,7 @@ await inner.decodeResponse(jsonBodySource(line)) // { ok: true, output: { id: 1 
 
 `jsonBodySource(text)` is an `RpcBodySource` over one in-memory envelope (`contentType: 'application/json'`, empty `formData()`, `body()` null).
 
-Wire spec: [`PROTOCOL.md`](https://github.com/crobinson42/ts-pf/blob/main/packages/protocol/PROTOCOL.md). Happy path: [root README](https://github.com/crobinson42/ts-pf#readme).
+Wire spec: [`PROTOCOL.md`](https://github.com/amsof/ts-pf/blob/main/packages/protocol/PROTOCOL.md). Happy path: [root README](https://github.com/amsof/ts-pf#readme).
 
 ## API
 
@@ -63,4 +63,4 @@ Wire spec: [`PROTOCOL.md`](https://github.com/crobinson42/ts-pf/blob/main/packag
 
 ## Agent docs
 
-This package ships [`agent/http.md`](https://github.com/crobinson42/ts-pf/blob/main/packages/http/agent/http.md) (`node_modules/@ts-pf/http/agent/http.md`).
+This package ships [`agent/http.md`](https://github.com/amsof/ts-pf/blob/main/packages/http/agent/http.md) (`node_modules/@ts-pf/http/agent/http.md`).
