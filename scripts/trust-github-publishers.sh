@@ -53,9 +53,20 @@ const matches = (p) =>
 console.log(found.some(matches) ? "ok" : found.map((p) => p.id).join("\n"))
 '
 
+# npm only prompts for 2FA when its output is a terminal, so a captured call
+# fails instead of asking. Run it once in the open to authenticate, then retry.
+list_publishers() {
+  npm trust list "$1" --json 2>/dev/null && return
+  npm trust list "$1" </dev/tty >/dev/tty || return
+  npm trust list "$1" --json || {
+    echo 'npm still wants 2FA. Re-run and enable "skip 2FA for 5 minutes" on the npm page.' >&2
+    return 1
+  }
+}
+
 for pkg in "${pkgs[@]}"; do
   echo "== $pkg"
-  current=$(npm trust list "$pkg" --json)
+  current=$(list_publishers "$pkg")
   ids=$(node -e "$plan" "$repo" "$file" <<<"$current")
   if [[ $ids == ok ]]; then
     echo "already set"
