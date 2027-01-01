@@ -83,6 +83,7 @@ Browser UI code (client modules, islands) must not import a server-side or Node-
                   "@ts-pf/astro/server": "Server-side",
                   "@ts-pf/mcp": "Server-side",
                   "@ts-pf/mcp/sdk": "Server-side",
+                  "@ts-pf/public-api": "Server-side",
                   "@ts-pf/message/stdio": "Node-only",
                   "@ts-pf/message-client/stdio": "Node-only",
                   "@ts-pf/codegen": "Node-only (build time)"
@@ -97,4 +98,4 @@ Browser UI code (client modules, islands) must not import a server-side or Node-
 }
 ```
 
-ESLint: `no-restricted-imports` with the same names under `paths`. List exact names, not `patterns` globs: `@ts-pf/mcp/meta` (imported by contract files), `@ts-pf/astro`, and `@ts-pf/astro/client` stay allowed.
+ESLint: `no-restricted-imports` with the same names under `paths`. List exact names, not `patterns` globs: `@ts-pf/mcp/meta` and `@ts-pf/public-api/meta` (imported by contract files), `@ts-pf/astro`, and `@ts-pf/astro/client` stay allowed.

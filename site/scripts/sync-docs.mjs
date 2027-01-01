@@ -37,6 +37,7 @@ const PACKAGE_ORDER = [
   'mvc-kit',
   'astro',
   'mcp',
+  'public-api',
 ]
 
 const GUIDE_ORDER = [

@@ -48,6 +48,7 @@ const PROD = {
   'message-server': ['message', 'server', 'protocol'],
   'message-client': ['message', 'client', 'protocol'],
   mcp: ['contract', 'docs', 'server', 'protocol'],
+  'public-api': ['mcp', 'openapi', 'server-http'],
 }
 
 // Dev-only exceptions: devDependencies and tests/ only, never prod.
@@ -67,6 +68,7 @@ const DEV = {
   swr: ['client', 'server', 'stream'],
   'mvc-kit': ['client', 'server'],
   mcp: ['client', 'client-http', 'server-http'],
+  'public-api': ['client', 'client-http', 'stream'],
 }
 
 // Named "never" rules, so the message says which rule was broken. `prod`

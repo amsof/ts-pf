@@ -217,6 +217,14 @@ packages/mcp/src/
   bind.ts             bindToolset (entries map; fixed list when nothing is per-caller; scopesFor) + bindTools overloads (AppBinding / ClientBinding)
   scopes.ts           OAuth scope-token check, step-up set (granted ∪ required)
   audit.ts            audit(toolsets, options)
+packages/public-api/src/
+  meta.ts               expose(), scopeOf(), ACCESS_KEY (./meta entry; type-only imports)
+  spec.ts               publicApiSpec(): checks the contract, builds the catalog and the OpenAPI document
+  credential.ts         Credential, VerifyToken, bearerCredential() (the token of a request)
+  enforce-scope.ts      the scope check, a server CallInterceptor for both doors
+  resource-metadata.ts  the RFC 9728 document
+  create-public-api.ts  createPublicApi(): FetchHandler and createMcpHandler behind one authenticate()
+  index.ts              root
 ```
 
 Do not merge handler + implementer. Do not put HTTP in contract. Do not put FetchHandler in server. Do not put FetchLink in client. Do not put RpcCodec in protocol.

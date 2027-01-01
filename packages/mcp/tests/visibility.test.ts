@@ -153,6 +153,56 @@ describe('.visible() sees the tool and its procedure meta', () => {
   })
 })
 
+describe('bindTools({ visible })', () => {
+  it('hides every tool it refuses, whatever the tool itself says', async () => {
+    const tools = bindTools(
+      tk.$toolset({
+        tools: {
+          user_find: tk.user.find.inject(tenant),
+          user_ping: tk.user.ping.visible(isAdmin),
+          note: tk.$tool({
+            description: 'Leave a note.',
+            effect: 'write',
+            input: z.object({}),
+            run: () => 'noted',
+          }),
+        },
+        hosts: {
+          admin: tk.$host({
+            description: 'Administration.',
+            tools: all(tk.admin, { inject: tenant }),
+          }),
+        },
+      }),
+      {
+        app,
+        context: ctx,
+        visible: async ({ tool, authInfo }) =>
+          !tool?.path.startsWith('admin.') ||
+          (authInfo?.scopes.includes('purge') ?? false),
+      },
+    )
+    const hosts = [
+      'get_admin_operations_capabilities',
+      'call_admin_operations_capability',
+    ]
+    expect(await names(tools, user)).toEqual(['user_find', 'note'])
+    expect(await names(tools, admin)).toEqual([
+      'user_find',
+      'user_ping',
+      'note',
+    ])
+    expect(await names(tools, as('purge'))).toEqual([
+      'user_find',
+      'note',
+      ...hosts,
+    ])
+    expect(text(await tools.call('user_ping', {}, as('purge')))).toBe(
+      'Unknown tool "user_ping"',
+    )
+  })
+})
+
 describe('.visible() inside a host', () => {
   const build = (hostVisible?: (info: McpCallInfo) => boolean) =>
     bindTools(

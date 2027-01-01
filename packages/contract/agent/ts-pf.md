@@ -76,6 +76,7 @@ Core (the default install): `contract`, `protocol`, `server`, `client`, `http`, 
 | mvc-kit Resources | `@ts-pf/mvc-kit` |
 | Astro endpoint / pages | `@ts-pf/astro` |
 | MCP tools for LLM clients (peer `@modelcontextprotocol/server` for `./sdk`) | `@ts-pf/mcp` |
+| Public API for outside developers and AI apps: HTTP + MCP + OpenAPI behind bearer scopes | `@ts-pf/public-api` |
 
 When the user asks for something in the left column that is not installed, propose the install and read the file first. `@ts-pf/sse` was merged into `@ts-pf/stream` at 1.0; do not install it.
 

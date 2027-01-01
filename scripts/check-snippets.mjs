@@ -201,6 +201,10 @@ type AppCtx = {
 }
 declare const db: Db
 declare function auth(input: unknown): Promise<User | null>
+declare function titlesOf(userId: string): string[]
+declare const tokens: {
+  verify(token: string): Promise<{ scopes: string[]; userId: string } | null>
+}
 declare const logger: { error(...args: unknown[]): void }
 declare function readKey(call: { path: string[]; input: unknown }): string | undefined
 declare const env: Record<string, string | undefined>

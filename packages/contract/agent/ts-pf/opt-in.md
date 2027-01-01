@@ -160,3 +160,24 @@ export const factory = createMcpFactory(app, { name: 'planets', version: '1.0.0'
 ```
 
 Every procedure becomes a tool (`planet.find` → `planet_find`); serve with `createMcpHandler(factory)` from `@modelcontextprotocol/server` or `serveStdio(factory)` from `@modelcontextprotocol/server/stdio` (SDK v2). Shape tools with `createToolkit(contract)` (`.describe` / `.inject` / `.output` / `.errors`), split with `$toolset` / `$host`, and gate drift with `$coverage`. Contract files import only `@ts-pf/mcp/meta` (`mcp({ effect })`).
+
+## Public API — `@ts-pf/public-api`
+
+```ts
+import { createPublicApi, publicApiSpec } from '@ts-pf/public-api'
+
+const spec = publicApiSpec(contract, {
+  title: 'Planets',
+  name: 'planets',
+  version: '1.0',
+  description: 'Read the planets.',
+  scopes: ['planets:read'],
+})
+export const api = createPublicApi(app, {
+  spec,
+  url: 'https://connect.example.com',
+  verifyToken: (token) => tokens.verify(token), // { scopes, … } or null
+})
+```
+
+One contract for outside developers (`POST /v1/<path>`, `/openapi.json`) and AI apps (`/mcp`), each call checked against the token's scopes. Every procedure says what it needs with `.meta(expose({ scope, effect, description }))` from `@ts-pf/public-api/meta`. `api.fetch(request)` is `null` for other addresses.

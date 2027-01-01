@@ -45,6 +45,7 @@ The packages are ESM and ship `exports` only, so `tsconfig.json` needs `"moduleR
 | [`@ts-pf/mvc-kit`](packages/mvc-kit) | Opt-in `bindClient` + `issuesToFieldErrors` + `taskIssues` for mvc-kit Resources |
 | [`@ts-pf/astro`](packages/astro) | Opt-in Astro endpoint (`createAstroHandler`) and page caller (`createAstroLocalClient` / `createAstroClient`) |
 | [`@ts-pf/mcp`](packages/mcp) | Opt-in MCP tools from a contract: toolkit, toolsets, tool hosts, `$coverage`, and an MCP SDK v2 server factory |
+| [`@ts-pf/public-api`](packages/public-api) | Opt-in public API from a contract: HTTP, MCP tools and OpenAPI in one Fetch handler, each call checked against the token's scopes |
 
 Wire spec: [packages/protocol/PROTOCOL.md](packages/protocol/PROTOCOL.md).
 

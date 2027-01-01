@@ -29,5 +29,6 @@ Entry point: `@ts-pf/contract` ships `agent/ts-pf.md` (happy path plus a catalog
 | `@ts-pf/mvc-kit` | `packages/mvc-kit/agent/mvc-kit.md` | `bindClient` / `issuesToFieldErrors` / `taskIssues` |
 | `@ts-pf/astro` | `packages/astro/agent/astro.md` | `createAstroHandler` / `createAstroLocalClient` / `createAstroClient` |
 | `@ts-pf/mcp` | `packages/mcp/agent/mcp.md` | `createToolkit` / `all` / `bindTools` / `createMcpFactory` (MCP tools), host search (`hybridSearch` / `denseSearch`) |
+| `@ts-pf/public-api` | `packages/public-api/agent/public-api.md` | `expose` / `publicApiSpec` / `createPublicApi` (one contract as HTTP API and MCP tools, scopes checked) |
 
 Library (unpublished) skill: [`.agents/skills/ts-pf-library/`](../.agents/skills/ts-pf-library/).

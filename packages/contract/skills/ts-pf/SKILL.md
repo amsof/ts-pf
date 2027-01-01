@@ -1,6 +1,6 @@
 ---
 name: ts-pf
-description: "Use when a project depends on @ts-pf/* packages (contract-first TypeScript RPC): writing a contract, implementing a server, creating a client, or adding file upload, stream, SSE, message (WebSocket/stdio/MessagePort), docs, OpenAPI, codegen, SWR, mvc-kit, Astro, or MCP tools. Triggers: ts-pf, @ts-pf, createImplementer, FetchHandler, createClient, FetchLink, MultipartCodec, StreamCodec, SseCodec, PortHandler, createSwr, bindClient, createAstroHandler, createToolkit."
+description: "Use when a project depends on @ts-pf/* packages (contract-first TypeScript RPC): writing a contract, implementing a server, creating a client, or adding file upload, stream, SSE, message (WebSocket/stdio/MessagePort), docs, OpenAPI, codegen, SWR, mvc-kit, Astro, MCP tools, or a public API (public-api). Triggers: ts-pf, @ts-pf, createImplementer, FetchHandler, createClient, FetchLink, MultipartCodec, StreamCodec, SseCodec, PortHandler, createSwr, bindClient, createAstroHandler, createToolkit, createPublicApi."
 ---
 
 # ts-pf
