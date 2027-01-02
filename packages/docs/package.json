@@ -68,7 +68,7 @@
   },
   "devDependencies": {
     "@ts-pf/stream": "^1.13.0",
-    "typebox": "^1.4.6",
+    "typebox": "^1.4.13",
     "zod": "^4.0.0"
   }
 }
