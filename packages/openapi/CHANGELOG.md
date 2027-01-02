@@ -1,5 +1,21 @@
 # @ts-pf/openapi
 
+## 1.11.0
+
+### Minor Changes
+
+- [#127](https://github.com/amsof/ts-pf/pull/127) [`c892fe5`](https://github.com/amsof/ts-pf/commit/c892fe5fb6c22e60a2ec9d85b0282abfd623268c) Thanks [@crobinson42](https://github.com/crobinson42)! - Documentation pages from a contract, for people and for AI apps.
+  
+  - `docsPages(catalog, options)` in the new `@ts-pf/docs/pages` prints HTML pages, the same pages as markdown, and `llms.txt`, as a map from address to `{ body, headers }`. Each call has a `curl` command and a sample answer made from its schemas where JSON can carry them, and the MCP page has setup for Claude Code, all with copy buttons. One small script of its own for those, and nothing loaded from elsewhere.
+  - `createPublicApi({ docs: {} })` serves them at `/docs` and `/llms.txt`, with each call's permission and MCP tool. Off by default, because it shows the tools' texts to everybody. `scopes` in `publicApiSpec()` can also be an object that says what each scope allows.
+  - `title` in `docs()` and `expose()`, `.title()` on a tool and `$tool({ title })`: the heading in the pages, and the title MCP clients show. In OpenAPI it is the `summary` of an operation that has none.
+  - `describeTools(toolset)` in `@ts-pf/mcp` lists a toolset's tools without a caller.
+
+### Patch Changes
+
+- Updated dependencies [[`c892fe5`](https://github.com/amsof/ts-pf/commit/c892fe5fb6c22e60a2ec9d85b0282abfd623268c)]:
+  - @ts-pf/docs@1.11.0
+
 ## 1.10.0
 
 ### Patch Changes

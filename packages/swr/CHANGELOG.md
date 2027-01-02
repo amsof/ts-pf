@@ -1,5 +1,12 @@
 # @ts-pf/swr
 
+## 1.11.0
+
+### Patch Changes
+
+- Updated dependencies [[`c892fe5`](https://github.com/amsof/ts-pf/commit/c892fe5fb6c22e60a2ec9d85b0282abfd623268c)]:
+  - @ts-pf/contract@1.11.0
+
 ## 1.10.0
 
 ### Patch Changes
