@@ -1,6 +1,8 @@
 export const DOCS_KEY = 'docs' as const
 
 export interface DocsMeta {
+  /** A short name for people, such as `List books`: a heading in docs pages, and an MCP tool's title. */
+  title?: string
   description?: string
   summary?: string
   tags?: string[]

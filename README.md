@@ -35,7 +35,7 @@ The packages are ESM and ship `exports` only, so `tsconfig.json` needs `"moduleR
 | [`@ts-pf/client-http`](packages/client-http) | `FetchLink`, Fetch interceptors |
 | [`@ts-pf/file`](packages/file) | Opt-in `MultipartCodec` for `File`/`Blob` attachments |
 | [`@ts-pf/stream`](packages/stream) | Opt-in `StreamCodec` for root `AsyncIterable` (JSONL) |
-| [`@ts-pf/docs`](packages/docs) | Opt-in procedure catalog from a contract (`docs()`, `catalog()`) |
+| [`@ts-pf/docs`](packages/docs) | Opt-in procedure catalog from a contract (`docs()`, `catalog()`), and docs pages from it: HTML, markdown, `llms.txt` (`docsPages()`) |
 | [`@ts-pf/openapi`](packages/openapi) | Opt-in OpenAPI 3.1 from `catalog()` (POST JSON RPC) |
 | [`@ts-pf/codegen`](packages/codegen) | Opt-in `.d.ts` from `catalog()` for split repos; catalog breaking-change check |
 | [`@ts-pf/message`](packages/message) | Opt-in JSON text frames + `MessageSession` (not an HTTP codec) |
@@ -45,7 +45,7 @@ The packages are ESM and ship `exports` only, so `tsconfig.json` needs `"moduleR
 | [`@ts-pf/mvc-kit`](packages/mvc-kit) | Opt-in `bindClient` + `issuesToFieldErrors` + `taskIssues` for mvc-kit Resources |
 | [`@ts-pf/astro`](packages/astro) | Opt-in Astro endpoint (`createAstroHandler`) and page caller (`createAstroLocalClient` / `createAstroClient`) |
 | [`@ts-pf/mcp`](packages/mcp) | Opt-in MCP tools from a contract: toolkit, toolsets, tool hosts, `$coverage`, and an MCP SDK v2 server factory |
-| [`@ts-pf/public-api`](packages/public-api) | Opt-in public API from a contract: HTTP, MCP tools and OpenAPI in one Fetch handler, each call checked against the token's scopes |
+| [`@ts-pf/public-api`](packages/public-api) | Opt-in public API from a contract: HTTP, MCP tools, OpenAPI and docs pages in one Fetch handler, each call checked against the token's scopes |
 
 Wire spec: [packages/protocol/PROTOCOL.md](packages/protocol/PROTOCOL.md).
 
@@ -411,6 +411,19 @@ import { contract } from './contract.js'
 
 procedure.meta(docs({ description: 'Find a planet by id' }))
 const spec = catalog(contract, { prefix: '/rpc' })
+```
+
+Documentation for people and AI apps (HTML, markdown, `llms.txt`) is an opt-in projection of that catalog:
+
+```ts
+import { catalog } from '@ts-pf/docs'
+import { docsPages } from '@ts-pf/docs/pages'
+import { contract } from './contract.js'
+
+// Address → { body, headers }, to look a request's pathname up in.
+const pages = docsPages(catalog(contract, { prefix: '/rpc' }), {
+  title: 'Planet API',
+})
 ```
 
 OpenAPI 3.1 is an opt-in projection of that catalog. Do not put this in the default happy path:

@@ -7,6 +7,7 @@ export {
   type PublicApiOptions,
 } from './create-public-api.js'
 export type { Credential, VerifyToken } from './credential.js'
+export type { PublicApiDocsOptions } from './docs.js'
 export {
   type PublicApiCodes,
   type PublicApiSpec,

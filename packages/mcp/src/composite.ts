@@ -14,6 +14,8 @@ import type {
 } from './tool.js'
 
 export type CompositeToolDef<T, Ctx, Sch extends AnySchema> = {
+  /** What a client shows people, as `.title()`. */
+  title?: string
   description: string
   effect: McpEffect
   input: Sch
@@ -34,6 +36,7 @@ export function createCompositeTool<T, Ctx, Sch extends AnySchema>(
 ): CompositeTool<Ctx, InferSchemaInput<Sch>> {
   const spec: ToolSpec = {
     ...defined({
+      title: def.title,
       visible: def.visible,
       scopes: def.scopes && checkScopes(def.scopes, '$tool()'),
     }),

@@ -5,6 +5,7 @@ export { all } from './all.js'
 export { type AuditFinding, type AuditOptions, audit } from './audit.js'
 export { bindTools } from './bind.js'
 export type { CompositeTool } from './composite.js'
+export { describeTools } from './describe.js'
 export type { ToolkitNode } from './node.js'
 export {
   bm25Search,
@@ -30,6 +31,7 @@ export type {
   McpCallInfo,
   McpToolDefinition,
   McpToolInfo,
+  McpToolReference,
   McpToolResult,
   McpTools,
 } from './types.js'

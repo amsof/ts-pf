@@ -463,7 +463,8 @@ No server caching is needed. Reusing one instance fails as soon as two requests 
 | Type-level `all({ tags })` / literal `docs({ hidden: true })` | v1.1 (done) | — |
 | Pluggable host search: `bindTools({ search })` with `bm25Search` / `denseSearch` / `hybridSearch` (app-supplied `embed`) | v1.1 (done) | — |
 | `confirm: true` via `inputRequired` with fallback | — | v1.1 |
-| `.title()`, `.text()`, custom host name templates | — | v1.1 |
+| `.title()` | shipped after 1.10, with `describeTools()` | — |
+| `.text()`, custom host name templates | — | v1.1 |
 | Streams (collect + progress), file inputs | — | v2 |
 | Resources and prompts | — | v2, if client support improves |
 | Code mode (`search` + `execute` in a sandbox) | — | Separate package, spike only |

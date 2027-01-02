@@ -9,6 +9,7 @@ import {
   all,
   bindTools,
   createToolkit,
+  describeTools,
   type McpCallInfo,
   type SearchFactory,
   type Toolset,
@@ -26,6 +27,7 @@ import {
   type Credential,
   type VerifyToken,
 } from './credential.js'
+import { type PublicApiDocsOptions, publicApiDocs } from './docs.js'
 import { enforceScope } from './enforce-scope.js'
 import { scopeOf } from './meta.js'
 import { resourceMetadata } from './resource-metadata.js'
@@ -88,6 +90,11 @@ export type PublicApiOptions<T, Ctx extends PublicApiContext> = {
   /** In bytes, for both doors. Default 1 MiB. */
   maxBodySize?: number
   mcp?: PublicApiMcpOptions<T, Ctx>
+  /**
+   * Serves the documentation: HTML at `/docs`, the same pages as markdown, and
+   * `/llms.txt`. Off without it, because it shows the tools to everybody.
+   */
+  docs?: PublicApiDocsOptions
 } & ContextOption<Ctx>
 
 export type PublicApi = {
@@ -103,7 +110,7 @@ type Session = { credential: Credential; request: Request }
 /**
  * One contract behind two doors, as one Fetch handler: `/v1/<path>` for
  * developers and `/mcp` for AI apps, with `/openapi.json` and the metadata
- * that tells an app where to get a token. Both doors take the same bearer
+ * that tells an app where to get a token, and documentation if asked. Both doors take the same bearer
  * tokens, and every call is checked against the scopes its token carries.
  */
 export function createPublicApi<T, Ctx extends PublicApiContext>(
@@ -152,8 +159,9 @@ export function createPublicApi<T, Ctx extends PublicApiContext>(
     }),
   )
   const mcp = options.mcp ?? {}
+  const toolset = mcp.toolset ?? everyProcedure<T, Ctx>(spec.contract)
   const buildServer = createMcpFactory(
-    bindTools(mcp.toolset ?? everyProcedure<T, Ctx>(spec.contract), {
+    bindTools(toolset, {
       app,
       interceptors,
       validation,
@@ -191,6 +199,9 @@ export function createPublicApi<T, Ctx extends PublicApiContext>(
     { maxRequestBodySize: maxBodySize },
   )
   const document = spec.openapi(url)
+  const docs =
+    options.docs &&
+    publicApiDocs(spec, url, describeTools(toolset), options.docs)
 
   /** Runs before the body is read: a stranger learns nothing, not even a 404. */
   const authenticate = async (request: Request) => {
@@ -248,6 +259,8 @@ export function createPublicApi<T, Ctx extends PublicApiContext>(
       if (pathname.startsWith(`${spec.prefix}/`)) return serveCall(request)
       if (request.method !== 'GET') return null
       if (pathname === '/openapi.json') return Response.json(document)
+      const page = docs?.get(pathname)
+      if (page) return new Response(page.body, { headers: page.headers })
       return metadata.matches(pathname) ? metadata.respond() : null
     },
   }

@@ -19,7 +19,7 @@ Entry point: `@ts-pf/contract` ships `agent/ts-pf.md` (happy path plus a catalog
 | `@ts-pf/client-http` | `packages/client-http/agent/client-http.md` | `FetchLink`, Fetch interceptors |
 | `@ts-pf/file` | `packages/file/agent/file.md` | `MultipartCodec` |
 | `@ts-pf/stream` | `packages/stream/agent/stream.md` | `StreamCodec` + `SseCodec` + `stream()` |
-| `@ts-pf/docs` | `packages/docs/agent/docs.md` | `docs()` / `catalog()` |
+| `@ts-pf/docs` | `packages/docs/agent/docs.md` | `docs()` / `catalog()` / `docsPages()` (docs pages, `llms.txt`) |
 | `@ts-pf/openapi` | `packages/openapi/agent/openapi.md` | `openapi()` OpenAPI 3.1 |
 | `@ts-pf/codegen` | `packages/codegen/agent/codegen.md` | `emit()` / `emitFiles()` / `catalogHash()` / `diffCatalog()` |
 | `@ts-pf/message` | `packages/message/agent/message.md` | JSON text frames, duplex adapters |
@@ -29,6 +29,6 @@ Entry point: `@ts-pf/contract` ships `agent/ts-pf.md` (happy path plus a catalog
 | `@ts-pf/mvc-kit` | `packages/mvc-kit/agent/mvc-kit.md` | `bindClient` / `issuesToFieldErrors` / `taskIssues` |
 | `@ts-pf/astro` | `packages/astro/agent/astro.md` | `createAstroHandler` / `createAstroLocalClient` / `createAstroClient` |
 | `@ts-pf/mcp` | `packages/mcp/agent/mcp.md` | `createToolkit` / `all` / `bindTools` / `createMcpFactory` (MCP tools), host search (`hybridSearch` / `denseSearch`) |
-| `@ts-pf/public-api` | `packages/public-api/agent/public-api.md` | `expose` / `publicApiSpec` / `createPublicApi` (one contract as HTTP API and MCP tools, scopes checked) |
+| `@ts-pf/public-api` | `packages/public-api/agent/public-api.md` | `expose` / `publicApiSpec` / `createPublicApi` (one contract as HTTP API, MCP tools and docs pages, scopes checked) |
 
 Library (unpublished) skill: [`.agents/skills/ts-pf-library/`](../.agents/skills/ts-pf-library/).

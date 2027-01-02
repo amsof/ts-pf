@@ -69,14 +69,14 @@ Core (the default install): `contract`, `protocol`, `server`, `client`, `http`, 
 | File / Blob attachments (`MultipartCodec`) | `@ts-pf/file` |
 | Root `AsyncIterable` (JSONL), SSE output | `@ts-pf/stream` (`StreamCodec`, `SseCodec`) |
 | WebSocket / stdio / MessagePort / own `Duplex` | `@ts-pf/message` + `@ts-pf/message-server` + `@ts-pf/message-client` |
-| Procedure catalog, `docs()` metadata | `@ts-pf/docs` |
+| Procedure catalog, `docs()` metadata; docs pages and `llms.txt` (`docsPages`) | `@ts-pf/docs` |
 | OpenAPI 3.1 document | `@ts-pf/openapi` |
 | Split-repo `Contract` `.d.ts` (`emit`), breaking-change check on `catalog()` in CI (`diffCatalog` / `ts-pf-codegen diff`) | `@ts-pf/codegen` |
 | React data fetching with SWR | `@ts-pf/swr` |
 | mvc-kit Resources | `@ts-pf/mvc-kit` |
 | Astro endpoint / pages | `@ts-pf/astro` |
 | MCP tools for LLM clients (peer `@modelcontextprotocol/server` for `./sdk`) | `@ts-pf/mcp` |
-| Public API for outside developers and AI apps: HTTP + MCP + OpenAPI behind bearer scopes | `@ts-pf/public-api` |
+| Public API for outside developers and AI apps: HTTP + MCP + OpenAPI + docs pages behind bearer scopes | `@ts-pf/public-api` |
 
 When the user asks for something in the left column that is not installed, propose the install and read the file first. `@ts-pf/sse` was merged into `@ts-pf/stream` at 1.0; do not install it.
 

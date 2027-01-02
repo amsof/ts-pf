@@ -124,7 +124,7 @@ export const contract = router({
 })
 ```
 
-`docs({ deprecated: true })` from `@ts-pf/docs` is metadata only: the procedure still runs. It reaches the catalog (`procedure.docs.deprecated`), the OpenAPI operation (`deprecated: true`), and the JSDoc `@ts-pf/codegen` emits (`@deprecated`, so editors strike the call through). Say what to use instead in the `description`. A server call interceptor that counts calls per `path` tells you when the old procedure has stopped being called; removing it is then a breaking change only for the clients you already moved.
+`docs({ deprecated: true })` from `@ts-pf/docs` is metadata only: the procedure still runs. It reaches the catalog (`procedure.docs.deprecated`), the OpenAPI operation (`deprecated: true`), and the JSDoc `@ts-pf/codegen` emits (`@deprecated`, so editors strike the call through), and the pages `docsPages()` prints. Say what to use instead in the `description`. A server call interceptor that counts calls per `path` tells you when the old procedure has stopped being called; removing it is then a breaking change only for the clients you already moved.
 
 ## Error maps: shared or per procedure
 

@@ -46,6 +46,18 @@ describe('openapi', () => {
     servers: [{ url: 'https://api.example.com' }],
   })
 
+  it('takes a title for the summary when there is none', () => {
+    const titled = router({
+      a: procedure.meta(docs({ title: 'Do it' })),
+      b: procedure.meta(docs({ title: 'Do it', summary: 'Does it' })),
+    })
+    const { paths } = openapi(catalog(titled, { prefix: '/rpc' }), {
+      info: { title: 'x', version: '1' },
+    })
+    expect(paths['/rpc/a']?.post?.summary).toBe('Do it')
+    expect(paths['/rpc/b']?.post?.summary).toBe('Does it')
+  })
+
   it('builds paths, operationIds, tags, and the protocol header', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/rpc/planet/list',

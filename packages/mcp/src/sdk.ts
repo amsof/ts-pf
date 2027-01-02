@@ -156,6 +156,7 @@ export function createMcpFactory(
       server.registerTool(
         tool.name,
         defined({
+          title: tool.title,
           description: tool.description,
           annotations: tool.annotations,
           inputSchema: passthrough(tool.inputSchema),

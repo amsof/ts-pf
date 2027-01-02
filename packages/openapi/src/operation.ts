@@ -142,8 +142,9 @@ function toOperation(
       fields: Object.keys(proc.expand.fields),
     }
   }
-  if (proc.docs?.summary !== undefined) {
-    operation.summary = proc.docs.summary
+  const summary = proc.docs?.summary ?? proc.docs?.title
+  if (summary !== undefined) {
+    operation.summary = summary
   }
   if (proc.docs?.description !== undefined) {
     operation.description = proc.docs.description

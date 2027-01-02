@@ -75,14 +75,14 @@ import { openapi } from '@ts-pf/openapi'
 import { emit, catalogHash } from '@ts-pf/codegen'
 import { writeFileSync } from 'node:fs'
 
-procedure.meta(docs('Find a planet by id')) // or docs({ description?, summary?, tags?, deprecated?, hidden? })
+procedure.meta(docs('Find a planet by id')) // or docs({ title?, description?, summary?, tags?, deprecated?, hidden? })
 const spec = catalog(contract, { prefix: '/rpc' })
 openapi(spec, { info: { title: 'Planet API', version: '1.0.0' } })
 writeFileSync('contract.d.ts', emit(spec))
 catalogHash(spec) // 'sha256:<hex>'
 ```
 
-Serve `catalog.json` / OpenAPI JSON in userland, not from `FetchHandler`.
+Serve `catalog.json` / OpenAPI JSON in userland, not from `FetchHandler`. `docsPages(spec, { title })` from `@ts-pf/docs/pages` prints the catalog as HTML and markdown pages plus `llms.txt`: a map from address to `{ body, headers }`, served the same way.
 
 ## SWR — `@ts-pf/swr`
 
@@ -177,7 +177,8 @@ export const api = createPublicApi(app, {
   spec,
   url: 'https://connect.example.com',
   verifyToken: (token) => tokens.verify(token), // { scopes, … } or null
+  docs: {}, // /docs and /llms.txt, open to everybody; leave out for none
 })
 ```
 
-One contract for outside developers (`POST /v1/<path>`, `/openapi.json`) and AI apps (`/mcp`), each call checked against the token's scopes. Every procedure says what it needs with `.meta(expose({ scope, effect, description }))` from `@ts-pf/public-api/meta`. `api.fetch(request)` is `null` for other addresses.
+One contract for outside developers (`POST /v1/<path>`, `/openapi.json`, `/docs`, `/llms.txt`) and AI apps (`/mcp`), each call checked against the token's scopes. Every procedure says what it needs with `.meta(expose({ scope, effect, title, description }))` from `@ts-pf/public-api/meta`. `api.fetch(request)` is `null` for other addresses.
