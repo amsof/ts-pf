@@ -18,7 +18,7 @@ const spec = openapi(catalog(contract, { prefix: '/rpc' }), {
 })
 ```
 
-Every path is `POST {prefix}/{router keys}`. Serve JSON in userland (`GET /openapi.json`), not from `FetchHandler`. Point Scalar/Swagger at that URL — do not embed those UIs here.
+Every path is `POST {prefix}/{router keys}`. An operation's `summary` is `docs({ summary })`, or else `docs({ title })`. Serve JSON in userland (`GET /openapi.json`), not from `FetchHandler`. Point Scalar/Swagger at that URL — do not embed those UIs here.
 
 Typed split-repo clients: [`@ts-pf/codegen`](../../codegen/agent/codegen.md), not OpenAPI-TS.
 

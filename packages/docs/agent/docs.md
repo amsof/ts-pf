@@ -26,11 +26,30 @@ if (url.pathname === '/catalog.json') {
 
 `docs.hidden: true` omits the procedure unless `filter: () => true`. `requireDescription: true` (default `false`) throws an `Error` naming every catalog procedure (after `filter`) without a non-blank `description` or `summary`. `docs()` keeps `tags` and `hidden` as literal types when you write them inline (other fields stay `DocsMeta`), so `@ts-pf/mcp`'s `all({ tags })` and hidden filters work in types too. Unconverted schemas become `{ kind: 'unavailable' }` — they do not fail the catalog. A procedure with `.expand()` gets `expand: { key, at, fields }` (each field an output `CatalogSchema`; left out with `schemas: false`). Its `output` is the wide schema.
 
+Documentation pages (HTML, the same as markdown, `llms.txt`) from the catalog, as a map you look a request up in:
+
+```ts
+import { catalog } from '@ts-pf/docs'
+import { docsPages } from '@ts-pf/docs/pages'
+
+const pages = docsPages(catalog(contract, { prefix: '/rpc' }), {
+  title: 'Planet API',
+  url: 'https://api.example.com',
+})
+export function serveDocs(request: Request) {
+  const page = pages.get(new URL(request.url).pathname)
+  return page ? new Response(page.body, { headers: page.headers }) : null
+}
+```
+
+Addresses: `/docs`, `/docs/api/<first path segment>`, `/docs/mcp` (with `mcp: { url, tools: describeTools(toolset) }`), each also with `.md`; `/llms.txt`, `/docs/llms.txt`, `/docs/style.css`. Move them with `path`. Headings are `docs({ title })`, or else the path. Every text is plain text with `` `code` `` spans, never markdown or HTML. With `@ts-pf/public-api`, don't call it: pass `docs: {}`.
+
 ## API
 
 - `docs`, `getDocs`, `catalog`, `walkContract`
 - `registerJsonSchemaConverter`, `toJsonSchema`
 - `canonicalize` (sorted-keys copy for byte-stable JSON)
+- `@ts-pf/docs/pages`: `docsPages`; types `DocsPage`, `DocsPagesOptions`, `DocsTool`, `DocsSection`, `DocsItem`, `DocsLink`, `DocsFacts`, `DocsEffect`
 
 ## Pair with
 
@@ -42,5 +61,7 @@ if (url.pathname === '/catalog.json') {
 
 - `.docs()` on the contract builder.
 - Serve the catalog from `FetchHandler` (`GET /rpc/...` answers `405 METHOD_NOT_ALLOWED`; the RPC prefix serves procedures only).
+- Write docs pages or an `llms.txt` by hand for a contract; `docsPages()` keeps them current.
+- Call `docsPages()` per request. Render once at start.
 - Walk an implemented `app` — pass `contract`.
 - REST `method` / `path` / path params in `docs()` meta. (The separate `http` meta key belongs to the userland GET bridge; `catalog()` copies it into `meta` untouched.)

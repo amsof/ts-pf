@@ -28,8 +28,11 @@ export type PublicApiSpecOptions = {
   version: string
   /** What the API is for, in a sentence or two. How to call it is added. */
   description: string
-  /** Every scope there is. A procedure that names another one is refused. */
-  scopes: readonly string[]
+  /**
+   * Every scope there is, or each with what it allows, for the docs pages. A
+   * procedure that names another one is refused.
+   */
+  scopes: readonly string[] | Readonly<Record<string, string>>
   /** Default `UNAUTHORIZED` and `MISSING_SCOPE`. */
   codes?: Partial<PublicApiCodes>
   /** More options for `openapi()`, over the defaults `{ profile: 'codegen', hoist: 'none' }`. */
@@ -42,7 +45,10 @@ export type PublicApiSpec<T = unknown> = {
   readonly title: string
   readonly name: string
   readonly version: string
+  readonly description: string
   readonly scopes: readonly string[]
+  /** What a scope allows, for those given with a text. */
+  readonly scopeTexts: Readonly<Record<string, string>>
   readonly codes: PublicApiCodes
   /** Where the procedures are served: `/v1`. */
   readonly prefix: string
@@ -69,7 +75,10 @@ export function publicApiSpec<T>(
       `publicApiSpec(): version "${options.version}" is not MAJOR.MINOR`,
     )
   }
-  const scopes = Object.freeze([...options.scopes])
+  const scopeTexts = isList(options.scopes) ? {} : { ...options.scopes }
+  const scopes = Object.freeze(
+    isList(options.scopes) ? [...options.scopes] : Object.keys(scopeTexts),
+  )
   const badScope = scopes.find((scope) => !SCOPE_TOKEN.test(scope))
   if (badScope !== undefined) {
     throw new Error(`publicApiSpec(): "${badScope}" is not an OAuth scope`)
@@ -95,7 +104,9 @@ export function publicApiSpec<T>(
     title: options.title,
     name: options.name,
     version: options.version,
+    description: options.description,
     scopes,
+    scopeTexts,
     codes,
     prefix,
     catalog: publicCatalog,
@@ -114,6 +125,13 @@ export function publicApiSpec<T>(
       return canonicalize(withSecurity(document, publicCatalog))
     },
   }
+}
+
+/** `Array.isArray` does not narrow a readonly array. */
+function isList(
+  scopes: PublicApiSpecOptions['scopes'],
+): scopes is readonly string[] {
+  return Array.isArray(scopes)
 }
 
 function howToCall(codes: PublicApiCodes): string {

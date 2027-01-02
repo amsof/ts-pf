@@ -1,7 +1,7 @@
 {
   "name": "@ts-pf/public-api",
   "version": "1.10.0",
-  "description": "Opt-in public API from a ts-pf contract: HTTP, MCP tools and OpenAPI behind one scope check",
+  "description": "Opt-in public API from a ts-pf contract: HTTP, MCP tools, OpenAPI and docs pages behind one scope check",
   "keywords": [
     "ts-pf",
     "typescript",

@@ -63,6 +63,7 @@ export interface ToolSpec {
   /** Procedure path (`user.find`); `''` for a `$tool` composite. */
   readonly path: string
   readonly procedure?: ContractProcedure
+  readonly title?: string
   readonly description?: string
   readonly effect?: McpEffect
   readonly inject: Readonly<Record<string, InjectFn>>
@@ -101,6 +102,8 @@ export interface ToolBuilder<
   S extends BuilderState,
 > {
   readonly '~tool': ToolPhantom<Path, Ctx, S['model']>
+  /** What a client shows people, such as `Find a user`. Overrides `docs({ title })`. */
+  title(text: string): ToolBuilder<T, P, Ctx, Path, S>
   describe(text: string): ToolBuilder<T, P, Ctx, Path, S>
   /** Overrides `mcp({ effect })`. Unclassified tools are treated as `write`. */
   effect(effect: McpEffect): ToolBuilder<T, P, Ctx, Path, S>
@@ -177,6 +180,7 @@ export function createToolBuilder(spec: ToolSpec): unknown {
     createToolBuilder({ ...spec, ...patch })
   return {
     '~tool': spec,
+    title: (title: string) => next({ title }),
     describe: (description: string) => next({ description }),
     effect: (effect: McpEffect) => next({ effect }),
     inject: (map: Record<string, InjectFn>) =>

@@ -47,12 +47,22 @@ export type McpToolAnnotations = {
 
 export type McpToolDefinition = {
   name: string
+  /** What a client shows people: `.title()`, then `docs({ title })`. */
+  title?: string
   description: string
   inputSchema: JsonSchema
   /** Only when the tool declares `.output(schema, map)`; results are then checked. */
   outputSchema?: JsonSchema
   annotations: McpToolAnnotations
   effect: McpEffect
+}
+
+/** A tool as a client sees it, and where it comes from. */
+export type McpToolReference = McpToolDefinition & {
+  /** The procedure it calls (`user.find`); `''` for a composite and a host's own two tools. */
+  path: string
+  /** For a tool inside a host: the listed `call_*` tool that runs it. */
+  through?: string
 }
 
 export type McpToolResult = {

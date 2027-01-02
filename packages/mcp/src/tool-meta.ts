@@ -30,6 +30,11 @@ export function effectOf(spec: ToolSpec): McpEffect {
   return declaredEffect(spec) ?? 'write'
 }
 
+/** `.title()` → `docs().title`. */
+export function titleOf(spec: ToolSpec): string | undefined {
+  return spec.title ?? getDocs(contractMeta(spec))?.title
+}
+
 /** `.describe()` → `mcp({ description })` → `docs().description` → `docs().summary`. */
 export function descriptionOf(spec: ToolSpec): string {
   const docs = getDocs(contractMeta(spec))

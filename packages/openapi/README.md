@@ -32,7 +32,7 @@ if (url.pathname === '/openapi.json') {
 const result = await handler.handle(req, { prefix: '/rpc', context })
 ```
 
-Point Scalar or Swagger UI at that URL. Do not put those UIs in this package.
+Point Scalar or Swagger UI at that URL. Do not put those UIs in this package. For plain documentation pages and an `llms.txt`, see [`docsPages()`](../docs#docs-pages). An operation's `summary` is `docs({ summary })`, or else `docs({ title })`.
 
 `openapi()` is a projection of the catalog (its schemas are normalized, see below). Filter/hide procedures with `catalog(..., { filter })`. Mutate the returned object for `security`, extra `components`, or operation overrides.
 

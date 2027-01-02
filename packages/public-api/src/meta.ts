@@ -8,6 +8,8 @@ export type ExposeOptions = {
   scope: string
   /** What it does to data. */
   effect: McpEffect
+  /** A short name for people, such as `List books`: the heading in the docs, and the tool's title. */
+  title?: string
   /** For developers in the OpenAPI document, and for AI models as the tool's text. */
   description: string
   summary?: string

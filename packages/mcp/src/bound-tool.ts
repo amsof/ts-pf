@@ -1,4 +1,5 @@
 import type { JsonSchema } from '@ts-pf/docs'
+import { defined } from '@ts-pf/protocol'
 import {
   modelInputSchema,
   modelOutputSchema,
@@ -12,6 +13,7 @@ import {
   descriptionOf,
   effectOf,
   retryKeyOf,
+  titleOf,
 } from './tool-meta.js'
 import type { McpToolDefinition, McpToolInfo } from './types.js'
 
@@ -52,6 +54,7 @@ export function bindTool(name: string, spec: ToolSpec): BoundTool {
     retryKey !== undefined && requiresKey(input.schema, retryKey)
   const definition: McpToolDefinition = {
     name,
+    ...defined({ title: titleOf(spec) }),
     description: withExamples(descriptionOf(spec), spec.examples),
     inputSchema: input.schema,
     annotations: annotationsFor(effect, repeatable),

@@ -1,0 +1,402 @@
+import type { ProtocolErrorCode } from '@ts-pf/protocol'
+import type {
+  CatalogError,
+  CatalogProcedure,
+  JsonSchema,
+  ProcedureCatalog,
+} from '../types.js'
+import {
+  type Block,
+  heading,
+  type Inline,
+  type Item,
+  list,
+  type Page,
+  text,
+} from './model.js'
+import { jsonSchemaItems, schemaItems } from './schema-items.js'
+
+/** What a call does to data. */
+export type DocsEffect = 'read' | 'write' | 'destructive'
+
+/** An MCP tool as a client sees it. `describeTools()` in `@ts-pf/mcp` lists them. */
+export type DocsTool = {
+  readonly name: string
+  readonly title?: string
+  readonly description: string
+  readonly inputSchema: JsonSchema
+  readonly outputSchema?: JsonSchema
+  readonly effect: DocsEffect
+  /** The procedure it calls, such as `books.list`. `''` when it is not one. */
+  readonly path: string
+  /** The listed tool it is called through, when it is not listed itself. */
+  readonly through?: string
+}
+
+export type DocsLink = {
+  readonly label: string
+  /** `https:`, `mailto:` or an address on the same origin (`/openapi.json`). */
+  readonly href: string
+}
+
+export type DocsItem = { readonly name: string; readonly text?: string }
+
+/** Text of your own on the first page. Plain text: only `` `code` `` is markup. */
+export type DocsSection = {
+  readonly title: string
+  readonly text?: string
+  readonly items?: readonly DocsItem[]
+}
+
+/** What a reader should know about a call that the catalog has no field for. */
+export type DocsFacts = {
+  readonly effect?: DocsEffect
+  readonly permission?: string
+  /** The input field that makes sending the call again safe. */
+  readonly retryKey?: string
+}
+
+export type Content = {
+  readonly title: string
+  readonly description: string
+  /** Where the pages are, such as `/docs`. */
+  readonly path: string
+  /** The origin of the API, or `''`. */
+  readonly url: string
+  readonly requestHeaders: Readonly<Record<string, string>>
+  readonly sections: readonly DocsSection[]
+  readonly links: readonly DocsLink[]
+  readonly mcp?: {
+    readonly url: string
+    readonly text?: string
+    readonly tools: readonly DocsTool[]
+  }
+  factsOf(procedure: CatalogProcedure): DocsFacts
+}
+
+const EFFECTS: Record<DocsEffect, string> = {
+  read: 'Only reads',
+  write: 'Adds data',
+  destructive: 'Changes or deletes data',
+}
+
+const PROTOCOL_ERROR_TEXTS: Record<keyof typeof ProtocolErrorCode, string> = {
+  BAD_REQUEST: 'The request could not be read.',
+  VALIDATION: 'The input does not fit. The data says where.',
+  NOT_FOUND: 'There is no such call.',
+  METHOD_NOT_ALLOWED: 'The request was not a POST.',
+  PAYLOAD_TOO_LARGE: 'The body is too large.',
+  INTERNAL: 'Something failed on the server.',
+}
+
+/** The pages: an overview, one per area (the first path segment), and one for the MCP tools. */
+export function pagesOf(catalog: ProcedureCatalog, content: Content): Page[] {
+  const shared = sharedErrors(catalog.procedures)
+  const areas = areaPages(catalog, content, shared)
+  const rest = content.mcp ? [...areas, toolsPage(catalog, content)] : areas
+  return [overviewPage(catalog, content, shared, rest), ...rest]
+}
+
+function overviewPage(
+  catalog: ProcedureCatalog,
+  content: Content,
+  shared: readonly CatalogError[],
+  pages: readonly Page[],
+): Page {
+  const { description, sections, links } = content
+  return {
+    path: content.path,
+    title: content.title,
+    note: 'How to call it, and the errors every call can give',
+    blocks: [
+      ...(description ? [text(description.trim())] : []),
+      heading(2, 'What is here'),
+      list(
+        pages.map(({ path, title, note }) => ({
+          head: [{ label: title, page: path }],
+          text: note,
+        })),
+      ),
+      ...callingBlocks(catalog, content),
+      ...sections.flatMap(sectionBlocks),
+      heading(2, 'Errors', 'errors'),
+      text(
+        'Every call can give these. Branch on the code, not on the message, and keep a default branch: codes may be added.',
+      ),
+      list([
+        ...shared.map(errorItem),
+        ...catalog.protocolErrors.map((error) => ({
+          ...errorItem(error),
+          text: PROTOCOL_ERROR_TEXTS[
+            error.code as keyof typeof ProtocolErrorCode
+          ],
+        })),
+      ]),
+      ...(links.length > 0
+        ? [heading(2, 'More'), list(links.map((link) => ({ head: [link] })))]
+        : []),
+    ],
+  }
+}
+
+function sectionBlocks({ title, text: body, items }: DocsSection): Block[] {
+  return [
+    heading(2, title),
+    ...(body ? [text(body.trim())] : []),
+    ...(items
+      ? [
+          list(
+            items.map((item) => ({
+              head: [{ code: item.name }],
+              ...(item.text && { text: item.text }),
+            })),
+          ),
+        ]
+      : []),
+  ]
+}
+
+function callingBlocks(
+  { protocol, prefix = '' }: ProcedureCatalog,
+  { url, requestHeaders }: Content,
+): Block[] {
+  const headers = { 'content-type': 'application/json', ...requestHeaders }
+  return [
+    heading(2, 'Making a call'),
+    text(
+      `Every call is a ${protocol.method} with a JSON body. What it takes goes in \`input\`; leave that out when it takes nothing.`,
+    ),
+    {
+      kind: 'code',
+      code: [
+        `${protocol.method} ${url}${prefix}/<area>/<call>`,
+        ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`),
+        '',
+        '{"input": {}}',
+      ].join('\n'),
+    },
+    text('The answer is one of these:'),
+    {
+      kind: 'code',
+      code: '{"ok": true, "output": ...}\n{"ok": false, "error": {"code": "...", "message": "...", "data": ...}}',
+    },
+  ]
+}
+
+function areaPages(
+  catalog: ProcedureCatalog,
+  content: Content,
+  shared: readonly CatalogError[],
+): Page[] {
+  const areas = new Map<string, CatalogProcedure[]>()
+  for (const procedure of catalog.procedures) {
+    const [area = ''] = procedure.path
+    areas.set(area, [...(areas.get(area) ?? []), procedure])
+  }
+  return [...areas].map(([area, procedures]) => ({
+    path: areaPath(content, area),
+    title: words(area),
+    note: procedures.map(callTitle).join(', '),
+    blocks: [
+      text(
+        'How to make a call, and the errors every call can give: ',
+        { label: content.title, page: content.path },
+        '.',
+      ),
+      ...procedures.flatMap((procedure) =>
+        callBlocks(procedure, catalog, content, shared),
+      ),
+    ],
+  }))
+}
+
+function areaPath({ path }: Content, area: string): string {
+  return `${path}/api/${encodeURIComponent(area)}`
+}
+
+function callBlocks(
+  procedure: CatalogProcedure,
+  catalog: ProcedureCatalog,
+  content: Content,
+  shared: readonly CatalogError[],
+): Block[] {
+  const { docs, input, output, expand, href, key } = procedure
+  const facts = content.factsOf(procedure)
+  const errors = procedure.errors.filter(
+    (error) => !shared.some((common) => isSame(common, error)),
+  )
+  const inputItems = input ? schemaItems(input, 'input') : []
+  const tools = toolsFor(procedure, content)
+  return [
+    heading(2, callTitle(procedure), key),
+    text({ code: `${catalog.protocol.method} ${href ?? key}` }),
+    ...(docs?.deprecated ? [text('Deprecated: do not build on it.')] : []),
+    ...(callText(procedure) ? [text(callText(procedure))] : []),
+    ...factBlocks(facts),
+    heading(3, 'Input'),
+    fields(inputItems),
+    heading(3, 'Output'),
+    output ? fields(schemaItems(output, 'output')) : text('Not described.'),
+    ...(expand
+      ? [
+          text(
+            `Name any of these in \`${expand.key}\` to get them in full: ${Object.keys(expand.fields).join(', ')}.`,
+          ),
+        ]
+      : []),
+    ...(errors.length > 0
+      ? [heading(3, 'Errors'), list(errors.map(errorItem))]
+      : []),
+    ...tools.flatMap((tool) => toolUseBlocks(tool, procedure, inputItems)),
+  ]
+}
+
+function fields(items: readonly Item[]): Block {
+  return items.length > 0 ? list(items) : text('Nothing.')
+}
+
+function factBlocks({ effect, permission, retryKey }: DocsFacts): Block[] {
+  const parts: Inline[][] = [
+    ...(effect ? [[`${EFFECTS[effect]}.`]] : []),
+    ...(permission ? [['Permission: ', { code: permission }, '.']] : []),
+    ...(retryKey
+      ? [['Safe to send again with the same ', { code: retryKey }, '.']]
+      : []),
+  ]
+  if (parts.length === 0) return []
+  return [
+    text(
+      ...parts.flatMap((part, index) => (index > 0 ? [' ', ...part] : part)),
+    ),
+  ]
+}
+
+function errorItem({ code, status, message, data }: CatalogError): Item {
+  const items = data ? schemaItems(data, 'output') : []
+  return {
+    head: [{ code }, ...(status === undefined ? [] : [` ${status}`])],
+    ...(message && { text: message }),
+    ...(items.length > 0 && { items }),
+  }
+}
+
+/** A call's tool, with what differs: a tool can have its own text, and ask for other input. */
+function toolUseBlocks(
+  tool: DocsTool,
+  procedure: CatalogProcedure,
+  inputItems: readonly Item[],
+): Block[] {
+  const toolItems = jsonSchemaItems(tool.inputSchema, 'input')
+  const sameInput = isSame(toolItems, inputItems)
+  return [
+    heading(3, 'MCP tool'),
+    text(...toolName(tool), sameInput ? '. It takes the same input.' : '.'),
+    ...(tool.description.trim() === callText(procedure)
+      ? []
+      : [text(tool.description.trim())]),
+    ...(sameInput ? [] : toolInputBlocks(toolItems)),
+    ...toolResultBlocks(tool),
+  ]
+}
+
+function toolName({ name, through }: DocsTool): Inline[] {
+  return through
+    ? [{ code: name }, ', called through ', { code: through }]
+    : [{ code: name }]
+}
+
+function toolInputBlocks(items: readonly Item[]): Block[] {
+  return items.length > 0
+    ? [text('The tool takes:'), list(items)]
+    : [text('The tool takes nothing.')]
+}
+
+function toolResultBlocks({ outputSchema }: DocsTool): Block[] {
+  return outputSchema
+    ? [
+        text('The tool gives back:'),
+        list(jsonSchemaItems(outputSchema, 'output')),
+      ]
+    : []
+}
+
+function toolsPage({ procedures }: ProcedureCatalog, content: Content): Page {
+  const { url = '', text: body, tools = [] } = content.mcp ?? {}
+  const callOf = (tool: DocsTool) =>
+    procedures.find((procedure) => calls(tool, procedure))
+  const own = tools.filter((tool) => !callOf(tool))
+  return {
+    path: `${content.path}/mcp`,
+    title: 'MCP tools',
+    note: 'How to connect an AI app, and the tools it gets',
+    blocks: [
+      text(
+        'AI apps such as Claude and ChatGPT use the same API as tools. Add this address to the app as a remote MCP server:',
+      ),
+      { kind: 'code', code: url },
+      ...(body ? [text(body.trim())] : []),
+      heading(2, 'Tools'),
+      list(tools.map((tool) => toolItem(tool, callOf(tool), content))),
+      ...own.flatMap((tool) => [
+        heading(2, tool.title ?? tool.name, tool.name),
+        text(...toolName(tool), `. ${EFFECTS[tool.effect]}.`),
+        ...(tool.description ? [text(tool.description.trim())] : []),
+        ...toolInputBlocks(jsonSchemaItems(tool.inputSchema, 'input')),
+        ...toolResultBlocks(tool),
+      ]),
+    ],
+  }
+}
+
+function toolItem(
+  tool: DocsTool,
+  procedure: CatalogProcedure | undefined,
+  content: Content,
+): Item {
+  const label = tool.title ?? (procedure ? callTitle(procedure) : 'Details')
+  const [area = ''] = procedure?.path ?? []
+  const link = procedure
+    ? { label, page: areaPath(content, area), id: procedure.key }
+    : { label, page: `${content.path}/mcp`, id: tool.name }
+  return { head: [...toolName(tool), ' ', link], text: EFFECTS[tool.effect] }
+}
+
+function toolsFor(procedure: CatalogProcedure, { mcp }: Content): DocsTool[] {
+  return mcp?.tools.filter((tool) => calls(tool, procedure)) ?? []
+}
+
+function calls(tool: DocsTool, { path }: CatalogProcedure): boolean {
+  return tool.path === path.join('.')
+}
+
+/** What every procedure declares in the same words is said once, on the first page. */
+function sharedErrors([
+  first,
+  ...others
+]: readonly CatalogProcedure[]): CatalogError[] {
+  if (!first || others.length === 0) return []
+  return first.errors.filter((error) =>
+    others.every(({ errors }) => errors.some((other) => isSame(other, error))),
+  )
+}
+
+function callTitle({ docs, path }: CatalogProcedure): string {
+  return docs?.title ?? path.join('.')
+}
+
+function callText({ docs }: CatalogProcedure): string {
+  return (docs?.description ?? docs?.summary ?? '').trim()
+}
+
+/** `memberRoles` → `Member roles`. */
+function words(key: string): string {
+  const spaced = key
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .toLowerCase()
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+}
+
+function isSame(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b)
+}

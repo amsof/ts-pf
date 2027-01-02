@@ -63,7 +63,7 @@ export const factory = createMcpFactory(tools, {
 })
 ```
 
-Builder methods: `.describe(text)`, `.effect('read' | 'write' | 'destructive')`, `.inject({ key: fn })` (hidden from the model, filled per call; injected values win over anything the model sends under that key), `.input(schema, map)` (a new model input; exclusive with `.inject`), `.output(map)` / `.output(schema, map)` (mappers get `{ context, info, call }`, `call` a typed client for joins; `outputSchema` and `structuredContent` only with an object-root schema, and results are then checked: a mismatch is `INTERNAL` to the model, with the issues logged), `.errors({ CODE: fn })` (next-step text for declared codes only; `fn` gets `{ data, message, context }`), `.examples([...])` (appended to the description, and returned by host discovery at `detail: 'full'`), `.visible((info) => boolean)` (per-caller lists, below), `.scopes([...])` (OAuth step-up, below). `tk.$tool({ description, effect, input, run, visible?, scopes? })` is a composite tool over `call`.
+Builder methods: `.title(text)` (what a client shows people; default `docs({ title })`), `.describe(text)`, `.effect('read' | 'write' | 'destructive')`, `.inject({ key: fn })` (hidden from the model, filled per call; injected values win over anything the model sends under that key), `.input(schema, map)` (a new model input; exclusive with `.inject`), `.output(map)` / `.output(schema, map)` (mappers get `{ context, info, call }`, `call` a typed client for joins; `outputSchema` and `structuredContent` only with an object-root schema, and results are then checked: a mismatch is `INTERNAL` to the model, with the issues logged), `.errors({ CODE: fn })` (next-step text for declared codes only; `fn` gets `{ data, message, context }`), `.examples([...])` (appended to the description, and returned by host discovery at `detail: 'full'`), `.visible((info) => boolean)` (per-caller lists, below), `.scopes([...])` (OAuth step-up, below). `tk.$tool({ title?, description, effect, input, run, visible?, scopes? })` is a composite tool over `call`.
 
 `all(node, { effect, tags, exclude, inject, visible, scopes })` makes default tools for a node (`effect` is one effect or an array; `tags` keeps tools with any listed tag; `exclude` takes tools or whole nodes); each `inject` key goes only to tools whose input has it (union and intersection / `allOf` members included; a record, loose, or catchall input takes every key), and a typo or a type conflict is a compile error naming the field. A key must be a declared field of some selected input (a record's index signature does not count, so it cannot hide a typo); to inject into an input that is only a record, use `.inject()` on that tool (it accepts any key there, so spell it carefully). At runtime `all()` throws on such an undeclared key, and when `inject` is set and it cannot read a selected input's keys (no JSON Schema, or a recursive `$ref` member); exclude that procedure and bind it with `.input(schema, map)` (or `.inject()`). `tags` and `docs({ hidden: true })` filter in the types too when the contract writes them as literals (`docs({ tags: ['billing'] })`); a widened value (a `string[]` variable) keeps the tool in the type, and `$coverage` still checks at runtime.
 
@@ -308,12 +308,19 @@ Checked against MCP Inspector 2.12 (CLI, HTTP and stdio, both protocol eras) and
 - The Inspector coerces arguments to the schema's type before sending (`"x"` for an integer becomes `null`), so the `VALIDATION` text reports the coerced value.
 - Claude Code does not show annotations to the model or use `readOnlyHint` to skip permission prompts, and it cannot send a value of the wrong JSON type, so the model mostly sees range and format `VALIDATION` errors. It passes `structuredContent` to the model as text.
 
+## Document the tools
+
+`describeTools(toolset)` lists a toolset's tools as a client sees them, without a caller or an app: each `McpToolDefinition` with the `path` of its procedure (`''` for a composite and for a host's own two tools), and `through`, the `call_*` tool that runs it, for a tool inside a host. Pass it to [`docsPages({ mcp: { url, tools } })`](../docs#docs-pages); `@ts-pf/public-api` does that by itself. It leaves out what not everybody may see: a tool or host with its own `.visible()`, and a tool of a `hidden` procedure.
+
+Give every tool a title (`docs({ title })`, `.title()` or `$tool({ title })`): clients show it to people, and Claude's connector directory requires one. A host's own `get_*` / `call_*` tools have none.
+
 ## API
 
 - `mcp`
 - `createToolkit`
 - `all`
 - `bindTools`
+- `describeTools`, `McpToolReference`
 - `audit`, `AuditFinding`, `AuditOptions`
 - `bm25Search`, `denseSearch`, `hybridSearch`, `Embed`, `EmbedOptions`, `DenseSearchOptions`, `SearchFactory`, `SearchIndex`, `SearchDocument`, `SearchContext`
 - `createMcpFactory`, `McpFactoryOptions`

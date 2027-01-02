@@ -1,0 +1,509 @@
+import { procedure, router } from '@ts-pf/contract'
+import { Type } from 'typebox'
+import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
+import { catalog, docs } from '../src/index.js'
+import {
+  type DocsPagesOptions,
+  type DocsTool,
+  docsPages,
+} from '../src/pages.js'
+
+const Planet = z
+  .object({ id: z.uuid(), name: z.string().describe('In English.') })
+  .meta({ id: 'Planet' })
+
+const LOST = { LOST: { status: 410 } }
+
+const contract = router({
+  planets: {
+    find: procedure
+      .input(z.object({ id: z.uuid().describe('From `planets.list`.') }))
+      .output(z.object({ planet: Planet, near: z.array(Planet) }))
+      .errors({ ...LOST, NO_PLANET: { status: 404, message: 'No such one.' } })
+      .meta(docs({ title: 'Find a planet', description: 'One planet.' })),
+    list: procedure.output(z.array(Planet)).errors(LOST).meta(docs('All.')),
+  },
+  starMaps: {
+    draw: procedure.errors(LOST).meta(docs({ summary: 'Draws a map.' })),
+    secret: procedure.meta(docs({ description: 'Ours.', hidden: true })),
+  },
+})
+
+function pages(
+  source: unknown = contract,
+  options?: Partial<DocsPagesOptions>,
+) {
+  const all = docsPages(catalog(source, { prefix: '/rpc' }), {
+    title: 'Planet API',
+    ...options,
+  })
+  return {
+    all,
+    at: (path: string) => {
+      const page = all.get(path)
+      if (!page) throw new Error(`no page at ${path}`)
+      return page.body
+    },
+  }
+}
+
+/** The markdown under `### Input` of a procedure that takes `schema`. */
+function inputOf(schema: unknown) {
+  const source = router({ a: { b: procedure.input(schema as never) } })
+  const body = pages(source).at('/docs/api/a.md')
+  return /### Input\n\n([\s\S]*?)\n\n###/.exec(body)?.[1]
+}
+
+describe('docsPages', () => {
+  it('gives each area a page, as HTML and as markdown, and an index', () => {
+    expect([...pages().all.keys()]).toEqual([
+      '/docs',
+      '/docs.md',
+      '/docs/api/planets',
+      '/docs/api/planets.md',
+      '/docs/api/starMaps',
+      '/docs/api/starMaps.md',
+      '/docs/style.css',
+      '/llms.txt',
+      '/docs/llms.txt',
+    ])
+  })
+
+  it('describes a call', () => {
+    const body = pages().at('/docs/api/planets.md')
+    expect(body).toContain(`## Find a planet
+
+\`POST /rpc/planets/find\`
+
+One planet.
+
+### Input
+
+- \`id\` \`string\`, required, uuid: From \`planets.list\`.
+
+### Output
+
+- \`planet\` \`object\`
+  - \`id\` \`string\`, uuid
+  - \`name\` \`string\`: In English.
+- \`near\` \`object[]\`, each the same shape as \`planet\`
+
+### Errors
+
+- \`NO_PLANET\` 404: No such one.
+`)
+    expect(body).toContain('## planets.list')
+    expect(pages().at('/docs/api/starMaps.md')).toContain('Draws a map.')
+  })
+
+  it('says once what every call declares', () => {
+    expect(pages().at('/docs.md')).toContain('- `LOST` 410')
+    expect(pages().at('/docs/api/planets.md')).not.toContain('LOST')
+  })
+
+  it('leaves a hidden procedure out of every file', () => {
+    for (const { body } of pages().all.values()) {
+      expect(body).not.toMatch(/secret|Ours/)
+    }
+  })
+
+  it('writes llms.txt with absolute links when it knows the origin', () => {
+    const { at } = pages(contract, {
+      description: 'About\nplanets.',
+      url: 'https://api.example.com',
+      links: [
+        { label: 'OpenAPI', href: '/openapi.json' },
+        { label: 'Help', href: 'mailto:help@example.com' },
+      ],
+    })
+    expect(at('/llms.txt')).toBe(`# Planet API
+
+> About planets.
+
+## Documentation
+
+- [Planet API](<https://api.example.com/docs.md>): How to call it, and the errors every call can give
+- [Planets](<https://api.example.com/docs/api/planets.md>): Find a planet, planets.list
+- [Star maps](<https://api.example.com/docs/api/starMaps.md>): starMaps.draw
+
+## More
+
+- [OpenAPI](<https://api.example.com/openapi.json>)
+- [Help](<mailto:help@example.com>)
+`)
+    expect(at('/docs/llms.txt')).toBe(at('/llms.txt'))
+  })
+
+  it('adds your sections, headers and facts', () => {
+    const { at } = pages(contract, {
+      requestHeaders: { authorization: 'Bearer <token>' },
+      sections: [
+        {
+          title: 'Limits',
+          text: 'Be kind.',
+          items: [{ name: 'daily', text: '9' }],
+        },
+      ],
+      factsOf: () => ({ effect: 'write', permission: 'p:w', retryKey: 'id' }),
+    })
+    expect(at('/docs.md')).toContain('authorization: Bearer <token>')
+    expect(at('/docs.md')).toContain('## Limits\n\nBe kind.\n\n- `daily`: 9')
+    expect(at('/docs/api/planets.md')).toContain(
+      'Adds data. Permission: `p:w`. Safe to send again with the same `id`.',
+    )
+  })
+
+  it('moves as a whole with `path`', () => {
+    const { all, at } = pages(contract, { path: '/docs/v1' })
+    expect(all.has('/docs')).toBe(false)
+    expect(at('/docs/v1')).toContain('href="/docs/v1/api/planets"')
+    expect(at('/docs/v1')).toContain('href="/docs/v1/llms.txt"')
+  })
+
+  it.each(['docs', '/docs/', '/', '/a b', '/"x'])(
+    'refuses the path %j',
+    (path) => {
+      expect(() => pages(contract, { path })).toThrow(/is not like/)
+    },
+  )
+
+  it.each([
+    'javascript:alert(1)',
+    '//evil.example',
+    'data:text/html,x',
+    '/\\evil.example',
+    'x',
+  ])('refuses the link %j', (href) => {
+    expect(() => pages(contract, { links: [{ label: 'x', href }] })).toThrow(
+      /is not https:/,
+    )
+  })
+})
+
+describe('HTML pages', () => {
+  it('links its markdown, its index and its stylesheet, and runs no script', () => {
+    const page = pages().all.get('/docs/api/planets')
+    expect(page?.body).toContain(
+      '<link rel="alternate" type="text/markdown" href="/docs/api/planets.md">',
+    )
+    expect(page?.body).toContain('rel="describedby"')
+    expect(page?.body).toContain('<h2 id="planets/find">Find a planet</h2>')
+    expect(page?.body).toContain('href="#planets%2Ffind"')
+    expect(page?.body).not.toMatch(/<script|style=/)
+    expect(page?.headers['content-security-policy']).toContain(
+      "default-src 'none'; style-src 'self'",
+    )
+  })
+})
+
+it('keeps a label a label, and its code code', () => {
+  const source = router({
+    a: { b: procedure.meta(docs({ title: 'Get `x` e] f #' })) },
+    pages: procedure,
+  })
+  const { at } = pages(source, { title: 'T] `y`' })
+  expect(at('/llms.txt')).toContain('[T\\] `y`](</docs.md>)')
+  expect(at('/docs/api/a.md')).toContain('## Get `x` e] f \\#\n')
+  expect(at('/docs/api/a')).toContain('>Get <code>x</code> e] f #</h2>')
+  expect(at('/docs/api/pages').match(/id="pages"/g)).toHaveLength(1)
+})
+
+describe('text from a contract', () => {
+  const nasty =
+    '<script>alert(1)</script> [x](javascript:alert(1)) **b** _i_ a_b &lt; `<i>`\n# no heading\n1. no list\n- nor this'
+  const source = router({
+    '<b>"area"': {
+      '<i>': procedure
+        .input(z.object({ '<u>`': z.string().describe(nasty) }))
+        .errors({ X: { message: nasty } })
+        .meta(docs({ title: nasty, description: nasty })),
+    },
+  })
+  const { all } = pages(source, { title: nasty, description: nasty })
+
+  it('is never markup in HTML', () => {
+    for (const { body, headers } of all.values()) {
+      if (!headers['content-type']?.startsWith('text/html')) continue
+      expect(body).not.toMatch(/<script|<b>|<i>|<u>|href="javascript/)
+    }
+    expect(all.get('/docs')?.body).toContain('&lt;script&gt;')
+    expect(all.get('/docs')?.body).toContain('<code>&lt;i&gt;</code>')
+  })
+
+  it('is never markup in markdown, and stays readable', () => {
+    const body = all.get('/docs.md')?.body
+    expect(body).toContain(
+      '\\<script>alert(1)\\</script> [x\\](javascript:alert(1)) \\*\\*b\\*\\* \\_i\\_ a_b \\&lt; `<i>`\n\\# no heading\n1\\. no list\n\\- nor this',
+    )
+    const area = [...all].find(([path]) => /api.*\.md$/.test(path))?.[1].body
+    expect(area).toContain('`` <u>` ``')
+    expect(area).not.toMatch(/^# no heading/m)
+  })
+})
+
+describe('fields', () => {
+  it('names limits, defaults and choices', () => {
+    expect(
+      inputOf(
+        z.object({
+          a: z.string().min(1).max(1),
+          b: z.int().min(1).default(5),
+          c: z.enum(['x', 'y']).nullable(),
+          d: z.array(z.string().max(9)).min(1).optional(),
+          e: z.string().regex(/^\d+$/),
+          f: z.record(z.string(), z.number()),
+          g: z.number().gt(0).multipleOf(5),
+          h: z.union([z.string(), z.array(z.number())]).array(),
+          i: z.tuple([z.string(), z.number()]),
+          j: z.unknown(),
+        }),
+      ),
+    ).toBe(
+      [
+        '- `a` `string`, required, exactly 1 character',
+        '- `b` `integer`, optional, at least 1, default `5`',
+        '- `c` `"x" | "y" | null`, required',
+        '- `d` `string[]`, optional, at least 1 item, each at most 9 characters',
+        '- `e` `string`, required, matches `^\\d+$`',
+        '- `f` `Record<string, number>`, required',
+        '- `g` `number`, required, more than 0, a multiple of 5',
+        '- `h` `(string | number[])[]`, required',
+        '- `i` `[string, number]`, required',
+        '- `j` `any`, required',
+      ].join('\n'),
+    )
+  })
+
+  it('shows the fields of a nullable object, and every option of a union', () => {
+    const Point = z.object({ x: z.number() })
+    expect(inputOf(z.object({ at: Point.nullable() }))).toBe(
+      '- `at` `object | null`, required\n  - `x` `number`, required',
+    )
+    expect(
+      inputOf(z.union([Point, z.object({ y: z.number().describe('Up.') })])),
+    ).toBe(
+      [
+        '- `object`, one of these',
+        '  - Option 1: `object`',
+        '    - `x` `number`, required',
+        '  - Option 2: `object`',
+        '    - `y` `number`, required: Up.',
+      ].join('\n'),
+    )
+  })
+
+  it('joins an intersection', () => {
+    expect(
+      inputOf(
+        z.intersection(
+          z.object({ a: z.string() }),
+          z.object({ b: z.string() }),
+        ),
+      ),
+    ).toBe('- `a` `string`, required\n- `b` `string`, required')
+  })
+
+  it('ends a recursion where it began', () => {
+    const Node = z.object({
+      name: z.string(),
+      get children() {
+        return z.array(Node)
+      },
+    })
+    expect(inputOf(Node)).toBe(
+      '- `name` `string`, required\n- `children` `object[]`, required, each the same shape as the whole value',
+    )
+    expect(inputOf(z.object({ tree: Node }))).toContain(
+      'each the same shape as `tree`',
+    )
+  })
+
+  it('reads TypeBox', () => {
+    expect(
+      inputOf(Type.Object({ a: Type.Union([Type.String(), Type.Null()]) })),
+    ).toBe('- `a` `string | null`, required')
+  })
+
+  it('reads a schema with several types', () => {
+    const source = catalog(router({ a: { b: procedure } }))
+    for (const call of source.procedures) {
+      call.input = {
+        kind: 'json',
+        jsonSchema: {
+          type: ['object', 'null'],
+          properties: { a: { type: ['string', 'null'], maxLength: 2 } },
+        },
+      }
+    }
+    const page = docsPages(source, { title: 'x' }).get('/docs/api/a.md')
+    expect(page?.body).toContain(
+      '- `object | null`\n  - `a` `string | null`, optional, at most 2 characters',
+    )
+  })
+
+  it('keeps the text of a member of a union', () => {
+    const at = z.string().describe('When.')
+    expect(inputOf(z.object({ at: at.nullable() }))).toBe(
+      '- `at` `string | null`, required: When.',
+    )
+    expect(
+      inputOf(z.object({ at: z.union([at, z.number().describe('Age.')]) })),
+    ).toBe(
+      [
+        '- `at` `string | number`, required, one of these',
+        '  - Option 1: `string`: When.',
+        '  - Option 2: `number`: Age.',
+      ].join('\n'),
+    )
+  })
+
+  it('does not say of every option what holds for one', () => {
+    expect(
+      inputOf(z.object({ id: z.union([z.uuid(), z.string().min(1)]) })),
+    ).toBe(
+      [
+        '- `id` `string`, required, one of these',
+        '  - Option 1: `string`, uuid',
+        '  - Option 2: `string`, at least 1 character',
+      ].join('\n'),
+    )
+  })
+
+  it('says which part of a record or a tuple a limit is for', () => {
+    expect(
+      inputOf(
+        z.object({
+          a: z.record(z.enum(['x', 'y']), z.string().min(3)),
+          b: z.tuple([z.string().describe('Name.')]).rest(z.number()),
+        }),
+      ),
+    ).toBe(
+      [
+        '- `a` `Record<"x" | "y", string>`, required, each value at least 3 characters',
+        '- `b` `[string, ...number[]]`, required',
+        '  - `[0]` `string`: Name.',
+        '  - `[...]` `number`',
+      ].join('\n'),
+    )
+  })
+
+  it.each([
+    [
+      'what is required beside allOf',
+      {
+        type: 'object',
+        required: ['a'],
+        allOf: [{ type: 'object', properties: { a: { type: 'string' } } }],
+      },
+      '- `a` `string`, required',
+    ],
+    [
+      'a type beside anyOf',
+      { type: 'string', minLength: 2, anyOf: [{ not: {} }, {}] },
+      '- `string`, at least 2 characters',
+    ],
+    [
+      'anyOf that only says what is required',
+      {
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        anyOf: [{ required: ['a'] }, { required: ['b'] }],
+      },
+      '- `a` `string`, optional',
+    ],
+    [
+      'an encoded reference',
+      { $ref: '#/$defs/A%3CB%3E', $defs: { 'A<B>': { type: 'boolean' } } },
+      '- `boolean`',
+    ],
+    [
+      'a backtick in a pattern',
+      { type: 'string', pattern: 'a`b' },
+      '- `string`, matches `` a`b ``',
+    ],
+  ])('reads %s', (_, jsonSchema, expected) => {
+    const source = catalog(router({ a: { b: procedure } }))
+    for (const call of source.procedures) {
+      call.input = { kind: 'json', jsonSchema }
+    }
+    const body = docsPages(source, { title: 'x' }).get('/docs/api/a.md')?.body
+    expect(/### Input\n\n([\s\S]*?)\n\n###/.exec(body ?? '')?.[1]).toBe(
+      expected,
+    )
+  })
+
+  it('says when there is nothing to read', () => {
+    expect(inputOf(z.object({}))).toBe('Nothing.')
+    expect(inputOf(z.date())).toBe('- Not described.')
+  })
+})
+
+describe('MCP tools', () => {
+  const same = catalog(contract).procedures[0]?.input
+  const inputSchema = same?.kind === 'json' ? same.jsonSchema : {}
+  const tools: DocsTool[] = [
+    {
+      name: 'planets_find',
+      title: 'Find a planet',
+      description: 'One planet.',
+      inputSchema,
+      effect: 'read',
+      path: 'planets.find',
+    },
+    {
+      name: 'find_mine',
+      description: 'The one you own.',
+      inputSchema: { type: 'object', properties: {} },
+      effect: 'read',
+      path: 'planets.find',
+      through: 'call_planets_capability',
+    },
+    {
+      name: 'sky_report',
+      title: 'Sky report',
+      description: 'All of it.',
+      inputSchema: { type: 'object', properties: { day: { type: 'string' } } },
+      outputSchema: {
+        type: 'object',
+        properties: { stars: { type: 'integer' } },
+      },
+      effect: 'destructive',
+      path: '',
+    },
+  ]
+  const { at } = pages(contract, {
+    mcp: { url: 'https://api.example.com/mcp', text: 'Sign in.', tools },
+  })
+
+  it('shows a call what its tools change', () => {
+    const body = at('/docs/api/planets.md')
+    expect(body).toContain('`planets_find`. It takes the same input.')
+    expect(body).toContain(
+      '`find_mine`, called through `call_planets_capability`.\n\nThe one you own.\n\nThe tool takes nothing.',
+    )
+  })
+
+  it('lists every tool, and describes one that is no call', () => {
+    const body = at('/docs/mcp.md')
+    expect(body).toContain('https://api.example.com/mcp')
+    expect(body).toContain(
+      '- `planets_find` [Find a planet](</docs/api/planets.md>): Only reads',
+    )
+    expect(body).toContain(`## Sky report
+
+\`sky_report\`. Changes or deletes data.
+
+All of it.
+
+The tool takes:
+
+- \`day\` \`string\`, optional
+
+The tool gives back:
+
+- \`stars\` \`integer\`, optional`)
+    expect(at('/docs/mcp')).toContain('href="/docs/mcp#sky_report"')
+    expect(at('/llms.txt')).toContain('/docs/mcp.md')
+  })
+})

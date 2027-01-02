@@ -7,6 +7,7 @@ Opt-in public API from a ts-pf contract, for people outside your company and the
 | `POST /v1/<path>`                                                 | Developers: the contract as JSON over HTTP                          |
 | `/mcp`                                                            | Claude, ChatGPT and other MCP clients: the same procedures as tools |
 | `GET /openapi.json`                                               | The OpenAPI document                                                |
+| `GET /docs`, `GET /llms.txt` | Documentation for people and for AI apps, [when you ask for it](#documentation) |
 | `GET /.well-known/oauth-protected-resource` (and `/mcp` after it) | Where an app gets a token (RFC 9728)                                |
 
 Both doors take the same bearer tokens, and every call is checked against the scopes its token carries. Who gives out the tokens is yours: this package only asks `verifyToken`.
@@ -112,6 +113,31 @@ A procedure needs exactly one scope. The package checks it in both doors, around
 
 A scope says what the person allowed the _app_. What the _person_ may do is still your handlers' job.
 
+## Documentation
+
+`docs: {}` in `createPublicApi` serves documentation made from the spec and the tools, with no page to write:
+
+```ts no-check
+const api = createPublicApi(app, {
+  spec,
+  url: 'https://connect.example.com',
+  verifyToken,
+  docs: {
+    sections: [{ title: 'Limits', text: 'Up to 600 calls a minute.' }],
+    links: [{ label: 'Support', href: 'mailto:help@example.com' }],
+  },
+})
+```
+
+- `/docs` says how to make a call, what each permission allows and which errors every call can give. `/docs/api/<area>` has each call with its permission, fields, errors and MCP tool. `/docs/mcp` says how to connect an AI app, and lists the tools.
+- Every page is also markdown at the same address plus `.md`, and `/llms.txt` is the index of those.
+- Give each procedure a `title` in `expose()`. It is the heading here, and the name an AI app shows for the tool.
+- Give `scopes` in the spec as `{ 'books:read': 'See the books on your shelf' }` to explain them.
+- It is off by default because it is open to everybody: it shows each tool's texts, which otherwise only a connected app sees. A `hidden` procedure is not in it, nor is a tool with its own `.visible()`.
+- The pages run no script and load nothing from elsewhere, so they can share the address with your sign-in. For a console to try calls in, point Scalar or Swagger UI at `/openapi.json`, from another address.
+
+How the pages look and what they print: [`@ts-pf/docs`, "Docs pages"](../docs/README.md#docs-pages).
+
 ## Calls that arrive twice
 
 A caller that lost the answer sends the call again, over either door. Give a procedure that adds or sends something a required id in its input, have the handler answer a known id with what it made before (looked up among the caller's own; refuse one that is someone else's), and name the field: `expose({ …, effect: 'write', retryKey: 'id' })`. Run `audit([toolset])` from `@ts-pf/mcp` in a test: it fails when a procedure's tool hides that field from the model. Without a toolset of your own, audit the same default tools: `audit([tk.$toolset({ tools: all(tk) })])`, with `tk = createToolkit(contract)`. Composite tools are not checked. Why, and what to do when a model can't make the id: [`@ts-pf/mcp`, "Calls that arrive twice"](../mcp/README.md#calls-that-arrive-twice).
@@ -186,18 +212,19 @@ Set it high, such as 1,200 a minute. Claude and ChatGPT call for many people fro
 
 ## Changing the contract
 
-Commit `spec.catalog` and `spec.openapi(url)` to a file, and fail a test when they are stale. Keep the files in the package that tests them. If they are elsewhere, name them in that test's cache inputs (Turborepo: `"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/api/**"]`), or a change to the files alone gets a cached pass. `diffCatalog` from [`@ts-pf/codegen`](../codegen/README.md) tells a breaking change from a safe one: raise MINOR for a safe change and MAJOR for a breaking one. A new MAJOR moves the path, so serve the old one beside it with a second `createPublicApi` until nobody calls it. `/mcp` has no version: an app reads the tools again each time it connects.
+Commit `spec.catalog` and `spec.openapi(url)` to a file, and fail a test when they are stale. Keep the files in the package that tests them. If they are elsewhere, name them in that test's cache inputs (Turborepo: `"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/api/**"]`), or a change to the files alone gets a cached pass. `diffCatalog` from [`@ts-pf/codegen`](../codegen/README.md) tells a breaking change from a safe one: raise MINOR for a safe change and MAJOR for a breaking one. A new MAJOR moves the path, so serve the old one beside it with a second `createPublicApi` until nobody calls it. Ask the new one first, and give the old one's docs their own address: `docs: { path: '/docs/v1' }`. Pages at an address of your own don't link to `/openapi.json`, because the new API answers it; add one to `links` if yours is right. `/mcp` has no version: an app reads the tools again each time it connects.
 
 ## API
 
 - `@ts-pf/public-api/meta`
-  - `expose({ scope, effect, description, summary?, tags?, deprecated?, hidden?, retryKey?, aliases? })` → meta for `.meta()`.
+  - `expose({ scope, effect, description, title?, summary?, tags?, deprecated?, hidden?, retryKey?, aliases? })` → meta for `.meta()`.
   - `scopeOf(meta)` → the scope, or `undefined`. `ACCESS_KEY` is its meta key, `'access'`.
 - `@ts-pf/public-api`
-  - `publicApiSpec(contract, { title, name, version, description, scopes, codes?, openapi? })` → `PublicApiSpec`: `{ contract, title, name, version, scopes, codes, prefix, catalog, openapi(url) }`. Streams are refused: a public API answers with JSON.
-  - `createPublicApi(app, { spec, url, verifyToken, context, authorizationServers?, interceptors?, onError?, maxBodySize?, mcp? })` → `{ fetch(request): Promise<Response | null> }`.
+  - `publicApiSpec(contract, { title, name, version, description, scopes, codes?, openapi? })` → `PublicApiSpec`: `{ contract, title, name, version, description, scopes, scopeTexts, codes, prefix, catalog, openapi(url) }`. `scopes` is a list, or an object of each scope with what it allows. Streams are refused: a public API answers with JSON.
+  - `createPublicApi(app, { spec, url, verifyToken, context, authorizationServers?, interceptors?, onError?, maxBodySize?, mcp?, docs? })` → `{ fetch(request): Promise<Response | null> }`.
     - `context({ credential, request })`: the rest of the handlers' context, once per call. Required when there is any.
     - `onError(error, { request, path, tool? })`: every error behind a failed call, and a throw from `verifyToken` or a tool's `.visible()` (`path` is then empty). A refused token is not reported. Without it the unexpected ones go to `console.error`; keep that filter with `isUnexpectedError` from `@ts-pf/protocol`.
     - `maxBodySize`: bytes, default 1 MiB.
     - `mcp`: `{ toolset?, instructions?, search?, maxResultChars? }`.
-  - Types: `Credential`, `VerifyToken`, `PublicApi`, `PublicApiContext`, `PublicApiErrorInfo`, `PublicApiOptions`, `PublicApiMcpOptions`, `PublicApiSpec`, `PublicApiSpecOptions`, `PublicApiCodes`.
+    - `docs`: `{ path?, sections?, links? }`. Without it there is no documentation.
+  - Types: `Credential`, `VerifyToken`, `PublicApi`, `PublicApiContext`, `PublicApiErrorInfo`, `PublicApiOptions`, `PublicApiMcpOptions`, `PublicApiDocsOptions`, `PublicApiSpec`, `PublicApiSpecOptions`, `PublicApiCodes`.

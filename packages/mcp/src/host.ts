@@ -156,12 +156,16 @@ function describeInner(t: Inner, detail: Detail): Record<string, unknown> {
   return out
 }
 
+/** One `get_*` / `call_*` pair: a host, or the half of it that reads or writes. */
+export type HostBucketSpec = {
+  readonly scope: string
+  readonly kind: string
+  readonly host: HostSpec
+  readonly inner: readonly Inner[]
+}
+
 /** Built once per bucket; per-caller views filter it. */
-type Bucket = {
-  scope: string
-  kind: string
-  host: HostSpec
-  inner: readonly Inner[]
+type Bucket = HostBucketSpec & {
   byName: ReadonlyMap<string, Inner>
   index: SearchIndex
   invoke: Invoke
@@ -175,12 +179,14 @@ function sortedCategories(inner: readonly Inner[]): string[] {
   ].sort()
 }
 
-/** The `get_*` / `call_*` pair as one caller sees it: `inner` is what they may use. */
-function bucketViews(b: Bucket, inner: readonly Inner[]): [ToolView, ToolView] {
+/** The `get_*` / `call_*` pair as it is listed to a caller who may use `inner`. */
+export function bucketDefinitions(
+  b: HostBucketSpec,
+  inner: readonly Inner[],
+): [McpToolDefinition, McpToolDefinition] {
   const getName = discoverToolName(b.scope)
   const callName = dispatchToolName(b.scope)
   const names = inner.map((t) => t.tool.name)
-  const allowed = new Map(inner.map((t) => [t.tool.name, t]))
   const cats = sortedCategories(inner)
   const count =
     inner.length === 1
@@ -191,8 +197,8 @@ function bucketViews(b: Bucket, inner: readonly Inner[]): [ToolView, ToolView] {
       ? `Capabilities: ${names.join(', ')}.`
       : `Categories: ${cats.join(', ')}.`
 
-  const discover: ToolView = {
-    definition: {
+  return [
+    {
       name: getName,
       description: `${b.host.description}\nSearch ${count}, then run one with ${callName}. ${catalog}`,
       inputSchema: {
@@ -222,6 +228,40 @@ function bucketViews(b: Bucket, inner: readonly Inner[]): [ToolView, ToolView] {
       annotations: { readOnlyHint: true },
       effect: 'read',
     },
+    {
+      name: callName,
+      description: `Run one ${b.kind}${b.scope} capability by name. Find names and input schemas with ${getName}.`,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          name: {
+            type: 'string',
+            ...(names.length <= NAME_ENUM_MAX ? { enum: names } : {}),
+          },
+          input: {
+            type: 'object',
+            description: `The capability input (see ${getName} with detail "full").`,
+          },
+        },
+        required: ['name'],
+        additionalProperties: false,
+      },
+      annotations: dispatchAnnotations(inner),
+      effect: strongestEffect(inner),
+    },
+  ]
+}
+
+/** The `get_*` / `call_*` pair as one caller sees it: `inner` is what they may use. */
+function bucketViews(b: Bucket, inner: readonly Inner[]): [ToolView, ToolView] {
+  const [discoverDefinition, dispatchDefinition] = bucketDefinitions(b, inner)
+  const getName = discoverDefinition.name
+  const names = inner.map((t) => t.tool.name)
+  const allowed = new Map(inner.map((t) => [t.tool.name, t]))
+  const cats = sortedCategories(inner)
+
+  const discover: ToolView = {
+    definition: discoverDefinition,
     async invoke(args, info) {
       const parsed = readDiscoverArgs(args)
       if (typeof parsed === 'string') {
@@ -273,27 +313,7 @@ function bucketViews(b: Bucket, inner: readonly Inner[]): [ToolView, ToolView] {
   }
 
   const dispatch: ToolView = {
-    definition: {
-      name: callName,
-      description: `Run one ${b.kind}${b.scope} capability by name. Find names and input schemas with ${getName}.`,
-      inputSchema: {
-        type: 'object',
-        properties: {
-          name: {
-            type: 'string',
-            ...(names.length <= NAME_ENUM_MAX ? { enum: names } : {}),
-          },
-          input: {
-            type: 'object',
-            description: `The capability input (see ${getName} with detail "full").`,
-          },
-        },
-        required: ['name'],
-        additionalProperties: false,
-      },
-      annotations: dispatchAnnotations(inner),
-      effect: strongestEffect(inner),
-    },
+    definition: dispatchDefinition,
     async invoke(args, info) {
       const name = (args as { name?: unknown } | undefined)?.name
       const target = typeof name === 'string' ? allowed.get(name) : undefined
@@ -385,13 +405,12 @@ export type HostOptions = {
   search: SearchFactory
 }
 
-/** The `get_*_capabilities` / `call_*_capability` pairs of one host; empty buckets list nothing. */
-export function hostEntries(
+/** A host's tools by the pair that offers them; an empty half is left out. */
+export function hostBuckets(
   key: string,
   host: HostSpec,
   tools: readonly BoundTool[],
-  options: HostOptions,
-): ToolEntry[] {
+): HostBucketSpec[] {
   const cats = categories(tools)
   const inner: Inner[] = tools.map((tool, i) => ({
     tool,
@@ -408,28 +427,40 @@ export function hostEntries(
       : [[undefined, inner]]
   return buckets
     .filter(([, list]) => list.length > 0)
-    .flatMap(([bucket, list]) =>
-      bucketEntries({
-        scope: hostScope(key, bucket),
-        kind: bucket === 'query' ? 'read-only ' : '',
-        host,
-        inner: list,
-        byName: new Map(list.map((t) => [t.tool.name, t])),
-        index: options.search(
-          list.map((t) => ({
-            id: t.tool.name,
-            text: [
-              t.tool.name,
-              t.description,
-              ...tagsOf(t.tool.spec),
-              ...aliasesOf(t.tool.spec),
-              t.category ?? '',
-            ].join(' '),
-          })),
-        ),
-        invoke: options.invoke,
-        maxChars: options.maxChars,
-        onError: options.onError,
-      }),
-    )
+    .map(([bucket, list]) => ({
+      scope: hostScope(key, bucket),
+      kind: bucket === 'query' ? 'read-only ' : '',
+      host,
+      inner: list,
+    }))
+}
+
+/** The `get_*_capabilities` / `call_*_capability` pairs of one host; empty buckets list nothing. */
+export function hostEntries(
+  key: string,
+  host: HostSpec,
+  tools: readonly BoundTool[],
+  options: HostOptions,
+): ToolEntry[] {
+  return hostBuckets(key, host, tools).flatMap((bucket) =>
+    bucketEntries({
+      ...bucket,
+      byName: new Map(bucket.inner.map((t) => [t.tool.name, t])),
+      index: options.search(
+        bucket.inner.map((t) => ({
+          id: t.tool.name,
+          text: [
+            t.tool.name,
+            t.description,
+            ...tagsOf(t.tool.spec),
+            ...aliasesOf(t.tool.spec),
+            t.category ?? '',
+          ].join(' '),
+        })),
+      ),
+      invoke: options.invoke,
+      maxChars: options.maxChars,
+      onError: options.onError,
+    }),
+  )
 }
