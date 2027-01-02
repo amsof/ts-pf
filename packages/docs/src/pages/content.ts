@@ -13,8 +13,10 @@ import {
   heading,
   type Inline,
   type Item,
+  indexPath,
   list,
   type Page,
+  type TopLink,
   text,
 } from './model.js'
 import { jsonSampleOf, sampleOf } from './samples.js'
@@ -79,6 +81,7 @@ export type Content = {
   readonly areas: Readonly<Record<string, string>>
   readonly sections: readonly DocsSection[]
   readonly links: readonly DocsLink[]
+  readonly openapi?: string
   readonly mcp?: {
     readonly url: string
     readonly name?: string
@@ -103,12 +106,37 @@ const PROTOCOL_ERROR_TEXTS: Record<keyof typeof ProtocolErrorCode, string> = {
   INTERNAL: 'Something failed on the server.',
 }
 
-/** The pages: an overview, one per area (the first path segment), and one for the MCP tools. */
+/** The pages: an overview, one for the MCP tools, and one per area (the first path segment). */
 export function pagesOf(catalog: ProcedureCatalog, content: Content): Page[] {
   const shared = sharedErrors(catalog.procedures)
   const areas = areaPages(catalog, content, shared)
-  const rest = content.mcp ? [...areas, toolsPage(catalog, content)] : areas
+  const rest = content.mcp ? [toolsPage(catalog, content), ...areas] : areas
   return [overviewPage(catalog, content, shared, rest), ...rest]
+}
+
+/** The other two ways to use the API. In a list of areas nobody finds them. */
+export function topLinks({ path, mcp, openapi }: Content): TopLink[] {
+  return [
+    ...(mcp
+      ? [
+          {
+            label: 'MCP',
+            href: `${path}/mcp`,
+            markdown: `${path}/mcp.md`,
+            note: `The same API as ${mcp.tools.length === 1 ? 'a tool' : `${mcp.tools.length} tools`} for AI apps, at \`${mcp.url}\``,
+          },
+        ]
+      : []),
+    ...(openapi
+      ? [
+          {
+            label: 'OpenAPI',
+            href: openapi,
+            note: 'Every call in one document, for API tools and code generators. To look up a call, its page is much shorter',
+          },
+        ]
+      : []),
+  ]
 }
 
 function overviewPage(
@@ -126,8 +154,14 @@ function overviewPage(
       ...(description ? [text(description.trim())] : []),
       heading(2, 'What is here'),
       list(
-        pages.map(({ path, title, note }) => ({
-          head: [{ label: title, page: path }],
+        pages.map(({ path, title, note, calls }) => ({
+          head: [
+            {
+              label: title,
+              page: path,
+              ...(calls && { markdown: indexPath(path) }),
+            },
+          ],
           text: note,
         })),
       ),
@@ -222,30 +256,55 @@ function areaPages(
     const [area = ''] = procedure.path
     areas.set(area, [...(areas.get(area) ?? []), procedure])
   }
-  return [...areas].map(([area, procedures]) => ({
-    path: areaPath(content, area),
-    title: Object.hasOwn(content.areas, area)
+  return [...areas].map(([area, procedures]) => {
+    const path = areaPath(content, area)
+    const title = Object.hasOwn(content.areas, area)
       ? content.areas[area] || words(area)
-      : words(area),
-    note: procedures.map(callTitle).join(', '),
-    blocks: [
-      text(
-        'How to make a call, and the errors every call can give: ',
-        { label: content.title, page: content.path },
-        '.',
-      ),
-      ...procedures.flatMap((procedure, index) =>
-        callBlocks(procedure, catalog, content, {
-          shared,
-          before: procedures.slice(0, index).flatMap(({ errors }) => errors),
-        }),
-      ),
-    ],
-  }))
+      : words(area)
+    const basics = [
+      'How to make a call, and the errors every call can give: ',
+      { label: content.title, page: content.path },
+      '.',
+    ]
+    return {
+      path,
+      title,
+      note: procedures.map(callTitle).join(', '),
+      blocks: [
+        text(...basics),
+        ...procedures.flatMap((procedure, index) => [
+          heading(2, callTitle(procedure), procedure.key),
+          ...callBlocks(procedure, catalog, content, {
+            shared,
+            before: procedures.slice(0, index).flatMap(({ errors }) => errors),
+          }),
+        ]),
+      ],
+      calls: procedures.map((procedure) => ({
+        path: callPath(content, procedure),
+        title: callTitle(procedure),
+        note: callNote(procedure),
+        blocks: [
+          text(
+            'Part of ',
+            { label: title, page: path, markdown: indexPath(path) },
+            '. ',
+            ...basics,
+          ),
+          ...callBlocks(procedure, catalog, content, { shared, before: [] }),
+        ],
+      })),
+    }
+  })
 }
 
 function areaPath({ path }: Content, area: string): string {
   return `${path}/api/${encodeURIComponent(area)}`
+}
+
+/** A call that is an area by itself (`health`) has the address of the area. */
+function callPath({ path }: Content, procedure: CatalogProcedure): string {
+  return `${path}/api/${procedure.path.map(encodeURIComponent).join('/')}`
 }
 
 type KnownErrors = {
@@ -267,7 +326,6 @@ function callBlocks(
   const inputItems = input ? schemaItems(input, 'input') : []
   const tools = toolsFor(procedure, content)
   return [
-    heading(2, callTitle(procedure), key),
     {
       kind: 'text',
       parts: [{ code: `${catalog.protocol.method} ${address}` }],
@@ -491,7 +549,12 @@ function toolItem(
   const label = tool.title ?? (procedure ? callTitle(procedure) : 'Details')
   const [area = ''] = procedure?.path ?? []
   const link = procedure
-    ? { label, page: areaPath(content, area), id: procedure.key }
+    ? {
+        label,
+        page: areaPath(content, area),
+        id: procedure.key,
+        markdown: `${callPath(content, procedure)}.md`,
+      }
     : { label, page: `${content.path}/mcp`, id: tool.name }
   return { head: [...toolName(tool), ' ', link], text: EFFECTS[tool.effect] }
 }
@@ -521,6 +584,22 @@ function callTitle({ docs, path }: CatalogProcedure): string {
 
 function callText({ docs }: CatalogProcedure): string {
   return (docs?.description ?? docs?.summary ?? '').trim()
+}
+
+const NOTE_LENGTH = 120
+
+/** Enough to tell a call from the others: its summary, or how its description starts. */
+function callNote({ docs }: CatalogProcedure): string {
+  const words = (docs?.summary || docs?.description || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const [sentence] = words.split(/(?<=[.!?]) /, 1)
+  const note = sentence ?? ''
+  const short =
+    note.length <= NOTE_LENGTH
+      ? note.replace(/\.$/, '')
+      : `${note.slice(0, NOTE_LENGTH).replace(/ [^ ]*$/, '')} …`
+  return docs?.deprecated ? `Deprecated. ${short}`.trim() : short
 }
 
 /** `memberRoles` → `Member roles`. */

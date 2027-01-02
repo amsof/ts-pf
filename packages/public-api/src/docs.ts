@@ -15,7 +15,7 @@ export type PublicApiDocsOptions = {
   /**
    * Where the pages are. Default `/docs`. Give an older version its own, such
    * as `/docs/v1`: its pages then don't link to `/openapi.json`, which the
-   * newer one answers.
+   * newer one answers. If you serve its own document, name it in `openapi`.
    */
   path?: string
   /** Headings of the areas where the path says too little: `{ faqs: 'FAQs' }`. */
@@ -24,6 +24,8 @@ export type PublicApiDocsOptions = {
   sections?: readonly DocsSection[]
   /** Support, a privacy policy. */
   links?: readonly DocsLink[]
+  /** Where the OpenAPI document is. Default `/openapi.json`, unless you set `path`. */
+  openapi?: string
 }
 
 /** The documentation of an API served at `url`, by address. */
@@ -32,7 +34,14 @@ export function publicApiDocs(
   url: string,
   tools: readonly DocsTool[],
   authorizationServers: readonly string[],
-  { path, areas, sections = [], links = [] }: PublicApiDocsOptions,
+  {
+    path,
+    areas,
+    sections = [],
+    links = [],
+    // At another path these are the pages of another version.
+    openapi = path === undefined ? '/openapi.json' : undefined,
+  }: PublicApiDocsOptions,
 ): ReadonlyMap<string, DocsPage> {
   return docsPages(spec.catalog, {
     title: `${spec.title} API ${spec.version}`,
@@ -46,12 +55,8 @@ export function publicApiDocs(
       accessSection(spec),
       ...sections,
     ],
-    links: [
-      ...(path === undefined
-        ? [{ label: 'OpenAPI document', href: '/openapi.json' }]
-        : []),
-      ...links,
-    ],
+    links,
+    ...(openapi !== undefined && { openapi }),
     mcp: {
       url: `${url}/mcp`,
       name: spec.name,

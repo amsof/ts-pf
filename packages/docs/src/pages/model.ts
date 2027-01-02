@@ -8,7 +8,13 @@ export type Inline =
   | { readonly code: string }
   | { readonly label: string; readonly href: string }
   /** Another page: the HTML one links to HTML, the markdown one to markdown. */
-  | { readonly label: string; readonly page: string; readonly id?: string }
+  | {
+      readonly label: string
+      readonly page: string
+      readonly id?: string
+      /** Where the markdown links instead: a smaller file that only it has. */
+      readonly markdown?: string
+    }
 
 export type Item = {
   readonly head: readonly Inline[]
@@ -55,6 +61,20 @@ export type Page = {
   /** What is on it, for the index. */
   readonly note: string
   readonly blocks: readonly Block[]
+  /**
+   * The calls of an area, each as a page of its own. Only as markdown: a person
+   * reads the area, and an AI app needs one call and not its neighbours.
+   */
+  readonly calls?: readonly Page[]
+}
+
+/** What people look for from any page, so it is at the top of each. */
+export type TopLink = {
+  readonly label: string
+  readonly href: string
+  /** The same as markdown, where that is another address. */
+  readonly markdown?: string
+  readonly note: string
 }
 
 /** What every page of one set shares. */
@@ -62,7 +82,11 @@ export type Site = {
   readonly title: string
   readonly path: string
   readonly pages: readonly Page[]
+  readonly top: readonly TopLink[]
 }
+
+/** The address of the index of these pages, or of one area: `llms.txt`. */
+export const indexPath = (path: string): string => `${path}/llms.txt`
 
 export const heading = (level: 2 | 3, text: string, id?: string): Block => ({
   kind: 'heading',

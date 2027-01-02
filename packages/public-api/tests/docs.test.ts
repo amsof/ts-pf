@@ -47,7 +47,10 @@ describe('docs', () => {
     expect(page?.headers.get('content-type')).toBe('text/html; charset=utf-8')
     expect(page?.headers.get('content-security-policy')).toContain("'none'")
     expect(await page?.text()).toContain('<h1>Shelf API 2.3</h1>')
-    expect(await body('/llms.txt')).toContain(`(<${url}/docs/api/books.md>)`)
+    expect(await body('/llms.txt')).toContain(
+      `(<${url}/docs/api/books/rename.md>)`,
+    )
+    expect(await body('/docs')).toContain('<a href="/openapi.json">OpenAPI</a>')
     expect(await body('/docs.md')).toContain('- `books:read`: See your books')
     expect(await body('/docs.md')).toContain('- `MISSING_SCOPE` 403')
   })
@@ -106,6 +109,10 @@ describe('docs', () => {
     expect(oldPage).toContain('/docs/v1/llms.txt')
     // The newer one answers that address.
     expect(oldPage).not.toContain('/openapi.json')
+    const own = api({ docs: { path: '/docs/v1', openapi: '/v1/openapi.json' } })
+    expect(await (await get('/docs/v1', own))?.text()).toContain(
+      '<a href="/v1/openapi.json">OpenAPI</a>',
+    )
   })
 })
 
