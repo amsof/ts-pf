@@ -1,5 +1,13 @@
 # @ts-pf/client
 
+## 1.13.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ts-pf/contract@1.13.0
+  - @ts-pf/protocol@1.13.0
+
 ## 1.12.0
 
 ### Patch Changes

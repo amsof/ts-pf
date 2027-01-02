@@ -1,6 +1,6 @@
 {
   "name": "@ts-pf/stream",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Opt-in StreamCodec (JSONL) and SseCodec (text/event-stream) with stream() for root AsyncIterable",
   "keywords": [
     "ts-pf",
@@ -52,15 +52,15 @@
   },
   "dependencies": {
     "@standard-schema/spec": "^1.0.0",
-    "@ts-pf/contract": "^1.12.0",
-    "@ts-pf/http": "^1.12.0",
-    "@ts-pf/protocol": "^1.12.0"
+    "@ts-pf/contract": "^1.13.0",
+    "@ts-pf/http": "^1.13.0",
+    "@ts-pf/protocol": "^1.13.0"
   },
   "devDependencies": {
-    "@ts-pf/client": "^1.12.0",
-    "@ts-pf/client-http": "^1.12.0",
-    "@ts-pf/server": "^1.12.0",
-    "@ts-pf/server-http": "^1.12.0",
+    "@ts-pf/client": "^1.13.0",
+    "@ts-pf/client-http": "^1.13.0",
+    "@ts-pf/server": "^1.13.0",
+    "@ts-pf/server-http": "^1.13.0",
     "zod": "^4.0.0"
   }
 }

@@ -1,5 +1,26 @@
 # @ts-pf/public-api
 
+## 1.13.0
+
+### Minor Changes
+
+- [#131](https://github.com/amsof/ts-pf/pull/131) [`75ddab1`](https://github.com/amsof/ts-pf/commit/75ddab10b4b2428b3a56098367eb0e68ff131467) Thanks [@crobinson42](https://github.com/crobinson42)! - Docs pages are easier to find a way around, for AI apps and for people.
+  
+  - Each call has a markdown page of its own (`/docs/api/<area>/<call>.md`), and `llms.txt` links every one of them with a line on what it does. When that would be over 20,000 characters it links the areas, and each area has an `llms.txt` of its own. An AI app finds and reads a call in two or three files, and never has to read a whole area.
+  - MCP and OpenAPI are linked at the top of every page and of `llms.txt`. `docsPages()` takes the address of the document as `openapi`; `createPublicApi({ docs })` sets it to `/openapi.json`, and takes `docs: { openapi }` for a version at its own `path`. If you have the document in `links`, move it to `openapi`.
+  - The pages are in neutral greys, light and dark, with the links in the text underlined.
+
+### Patch Changes
+
+- Updated dependencies [[`75ddab1`](https://github.com/amsof/ts-pf/commit/75ddab10b4b2428b3a56098367eb0e68ff131467)]:
+  - @ts-pf/docs@1.13.0
+  - @ts-pf/http@1.13.0
+  - @ts-pf/mcp@1.13.0
+  - @ts-pf/openapi@1.13.0
+  - @ts-pf/protocol@1.13.0
+  - @ts-pf/server@1.13.0
+  - @ts-pf/server-http@1.13.0
+
 ## 1.12.0
 
 ### Minor Changes
