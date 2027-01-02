@@ -1,5 +1,14 @@
 # @ts-pf/server-http
 
+## 1.13.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @ts-pf/http@1.13.0
+  - @ts-pf/protocol@1.13.0
+  - @ts-pf/server@1.13.0
+
 ## 1.12.0
 
 ### Patch Changes

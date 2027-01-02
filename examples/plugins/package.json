@@ -11,13 +11,13 @@
     "lint": "biome check src tests"
   },
   "dependencies": {
-    "@ts-pf/client": "1.12.0",
-    "@ts-pf/client-http": "1.12.0",
-    "@ts-pf/contract": "1.12.0",
-    "@ts-pf/http": "1.12.0",
-    "@ts-pf/protocol": "1.12.0",
-    "@ts-pf/server": "1.12.0",
-    "@ts-pf/server-http": "1.12.0",
+    "@ts-pf/client": "1.13.0",
+    "@ts-pf/client-http": "1.13.0",
+    "@ts-pf/contract": "1.13.0",
+    "@ts-pf/http": "1.13.0",
+    "@ts-pf/protocol": "1.13.0",
+    "@ts-pf/server": "1.13.0",
+    "@ts-pf/server-http": "1.13.0",
     "zod": "^4.0.0"
   }
 }
