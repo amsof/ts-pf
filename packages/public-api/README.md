@@ -129,12 +129,13 @@ const api = createPublicApi(app, {
 })
 ```
 
-- `/docs` says how to make a call, what each permission allows and which errors every call can give. `/docs/api/<area>` has each call with a `curl` command and a sample answer to copy, its permission, fields, errors and MCP tool. `/docs/mcp` says how to connect an AI app, with setup to copy, and lists the tools.
+- `/docs` says how to make a call, where to get a token (from `authorizationServers`), what each permission allows and which errors every call can give. `/docs/api/<area>` has each call with a `curl` command and a sample answer to copy, its permission, fields, errors and MCP tool. `/docs/mcp` says how to connect an AI app, with setup to copy, and lists the tools.
 - Every page is also markdown at the same address plus `.md`, and `/llms.txt` is the index of those.
 - Give each procedure a `title` in `expose()`. It is the heading here, and the name an AI app shows for the tool.
 - Give `scopes` in the spec as `{ 'books:read': 'See the books on your shelf' }` to explain them.
 - It is off by default because it is open to everybody: it shows each tool's texts, which otherwise only a connected app sees. A `hidden` procedure is not in it, nor is a tool with its own `.visible()`.
-- Samples are made from your schemas. Give a field `examples` or a default to choose its value there.
+- Samples are made from your schemas. Give a field `examples` or a default to choose its value there, and run [`auditSamples(contract)`](../docs/README.md#docs-pages) in a test to find requests your own rules would refuse.
+- An area's heading is its path segment. Where that reads badly, set it: `docs: { areas: { faqs: 'FAQs' } }`.
 - The pages run one script of their own, for the copy buttons, and load nothing from elsewhere, so they can share the address with your sign-in. For a console to try calls in, point Scalar or Swagger UI at `/openapi.json`, from another address.
 
 How the pages look and what they print: [`@ts-pf/docs`, "Docs pages"](../docs/README.md#docs-pages).
@@ -227,5 +228,5 @@ Commit `spec.catalog` and `spec.openapi(url)` to a file, and fail a test when th
     - `onError(error, { request, path, tool? })`: every error behind a failed call, and a throw from `verifyToken` or a tool's `.visible()` (`path` is then empty). A refused token is not reported. Without it the unexpected ones go to `console.error`; keep that filter with `isUnexpectedError` from `@ts-pf/protocol`.
     - `maxBodySize`: bytes, default 1 MiB.
     - `mcp`: `{ toolset?, instructions?, search?, maxResultChars? }`.
-    - `docs`: `{ path?, sections?, links? }`. Without it there is no documentation.
+    - `docs`: `{ path?, areas?, sections?, links? }`. Without it there is no documentation.
   - Types: `Credential`, `VerifyToken`, `PublicApi`, `PublicApiContext`, `PublicApiErrorInfo`, `PublicApiOptions`, `PublicApiMcpOptions`, `PublicApiDocsOptions`, `PublicApiSpec`, `PublicApiSpecOptions`, `PublicApiCodes`.

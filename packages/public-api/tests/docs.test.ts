@@ -62,6 +62,21 @@ describe('docs', () => {
     expect(await body('/docs/mcp.md')).toContain('## Count books')
   })
 
+  it('say how to get a token', async () => {
+    expect(await body('/docs.md')).toContain(
+      `- \`${url}\`: The authorization server, which gives out the tokens. What it supports, and how to register an app, is usually at \`${url}/.well-known/oauth-authorization-server\`.`,
+    )
+    const other = api({
+      docs: { areas: { books: 'Your books' } },
+      authorizationServers: ['https://login.example.com/eu/'],
+    })
+    const page = await (await get('/docs.md', other))?.text()
+    expect(page).toContain(
+      '`https://login.example.com/.well-known/oauth-authorization-server/eu`',
+    )
+    expect(page).toContain('[Your books](')
+  })
+
   it('name no hidden procedure', async () => {
     for (const path of ['/docs', '/docs/mcp', '/llms.txt', '/docs/api/books']) {
       expect(await body(path)).not.toMatch(/secret|For ourselves/)

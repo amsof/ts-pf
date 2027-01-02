@@ -56,8 +56,10 @@ function toItem(name: Item['head'], shape: Shape, first: Note[] = []): Item {
 }
 
 class SchemaReader {
-  /** Where each definition was described: `''` for the whole value. */
-  private readonly described = new Map([['#', '']])
+  /** Where each definition was described (`''` for the whole value), and as what. */
+  private readonly described = new Map<string, { at: string; type?: string }>([
+    ['#', { at: '' }],
+  ])
 
   constructor(
     private readonly root: JsonSchema,
@@ -98,15 +100,17 @@ class SchemaReader {
     const target = resolveRef(this.root, ref)
     const before = this.described.get(ref)
     if (before !== undefined) {
-      const type = isRecord(target) ? target.type : undefined
-      return shapeOf(typeof type === 'string' ? type : 'value', [
-        before
-          ? ['the same shape as ', { code: before }]
+      const own = isRecord(target) ? target.type : undefined
+      const type = before.type ?? (typeof own === 'string' ? own : 'value')
+      return shapeOf(type, [
+        before.at
+          ? ['the same shape as ', { code: before.at }]
           : ['the same shape as the whole value'],
       ])
     }
-    this.described.set(ref, at)
+    this.described.set(ref, { at })
     const shape = this.read(target, at)
+    this.described.set(ref, { at, type: shape.type })
     // Nothing nested: shorter to say again than to point at.
     if (shape.items.length === 0) this.described.delete(ref)
     return shape
@@ -302,13 +306,26 @@ function range(low: unknown, high: unknown, unit = ''): Note[] {
   return max ? [[`at most ${count(high)}`]] : []
 }
 
+/** Patterns that say less to a reader than what they are for. */
+const WRITTEN_AS = new Map([
+  ['^\\d{4}-\\d{2}-\\d{2}$', 'YYYY-MM-DD'],
+  ['^\\d{2}:\\d{2}$', 'HH:MM'],
+])
+
+function patternNote(pattern: string): Note {
+  const form = WRITTEN_AS.get(pattern.replaceAll('[0-9]', '\\d'))
+  return form
+    ? ['written as ', { code: form }]
+    : ['matches ', { code: pattern }]
+}
+
 function limits(schema: JsonSchema): Note[] {
   const { format, pattern, exclusiveMinimum, exclusiveMaximum } = schema
   return [
     ...(typeof format === 'string' ? [[format]] : []),
     // A format's own pattern says nothing more, at length.
     ...(typeof pattern === 'string' && format === undefined
-      ? [['matches ', { code: pattern }]]
+      ? [patternNote(pattern)]
       : []),
     ...range(schema.minLength, schema.maxLength, 'character'),
     ...range(schema.minimum, schema.maximum),

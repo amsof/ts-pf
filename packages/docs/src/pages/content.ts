@@ -76,6 +76,7 @@ export type Content = {
   /** The origin of the API, or `''`. */
   readonly url: string
   readonly requestHeaders: Readonly<Record<string, string>>
+  readonly areas: Readonly<Record<string, string>>
   readonly sections: readonly DocsSection[]
   readonly links: readonly DocsLink[]
   readonly mcp?: {
@@ -223,7 +224,9 @@ function areaPages(
   }
   return [...areas].map(([area, procedures]) => ({
     path: areaPath(content, area),
-    title: words(area),
+    title: Object.hasOwn(content.areas, area)
+      ? content.areas[area] || words(area)
+      : words(area),
     note: procedures.map(callTitle).join(', '),
     blocks: [
       text(
@@ -231,8 +234,11 @@ function areaPages(
         { label: content.title, page: content.path },
         '.',
       ),
-      ...procedures.flatMap((procedure) =>
-        callBlocks(procedure, catalog, content, shared),
+      ...procedures.flatMap((procedure, index) =>
+        callBlocks(procedure, catalog, content, {
+          shared,
+          before: procedures.slice(0, index).flatMap(({ errors }) => errors),
+        }),
       ),
     ],
   }))
@@ -242,11 +248,18 @@ function areaPath({ path }: Content, area: string): string {
   return `${path}/api/${encodeURIComponent(area)}`
 }
 
+type KnownErrors = {
+  /** Every call gives these: the first page has them. */
+  readonly shared: readonly CatalogError[]
+  /** Calls higher on the page give these, and showed a sample. */
+  readonly before: readonly CatalogError[]
+}
+
 function callBlocks(
   procedure: CatalogProcedure,
   catalog: ProcedureCatalog,
   content: Content,
-  shared: readonly CatalogError[],
+  known: KnownErrors,
 ): Block[] {
   const { docs, input, output, expand, href, key } = procedure
   const address = href ?? key
@@ -265,7 +278,7 @@ function callBlocks(
     ...factBlocks(facts),
     {
       kind: 'sides',
-      samples: sampleBlocks(procedure, content, facts, shared),
+      samples: sampleBlocks(procedure, content, facts, known),
       fields: [
         heading(3, 'Input'),
         fields(inputItems),
@@ -289,7 +302,7 @@ function sampleBlocks(
   procedure: CatalogProcedure,
   content: Content,
   { retryKey }: DocsFacts,
-  shared: readonly CatalogError[],
+  { shared, before }: KnownErrors,
 ): Block[] {
   const { input, output, href } = procedure
   const sent = input && sampleOf(input)
@@ -330,7 +343,9 @@ function sampleBlocks(
           list(
             errors.map((error) => ({
               ...errorItem(error),
-              code: errorSample(error),
+              ...(!before.some((other) => isSame(other, error)) && {
+                code: errorSample(error),
+              }),
             })),
           ),
         ]

@@ -18,6 +18,8 @@ export type PublicApiDocsOptions = {
    * newer one answers.
    */
   path?: string
+  /** Headings of the areas where the path says too little: `{ faqs: 'FAQs' }`. */
+  areas?: Readonly<Record<string, string>>
   /** More on the first page: limits, how to get an account. */
   sections?: readonly DocsSection[]
   /** Support, a privacy policy. */
@@ -29,15 +31,21 @@ export function publicApiDocs(
   spec: PublicApiSpec,
   url: string,
   tools: readonly DocsTool[],
-  { path, sections = [], links = [] }: PublicApiDocsOptions,
+  authorizationServers: readonly string[],
+  { path, areas, sections = [], links = [] }: PublicApiDocsOptions,
 ): ReadonlyMap<string, DocsPage> {
   return docsPages(spec.catalog, {
     title: `${spec.title} API ${spec.version}`,
     description: spec.description,
     ...(path !== undefined && { path }),
+    ...(areas && { areas }),
     url,
     requestHeaders: { authorization: 'Bearer <access token>' },
-    sections: [accessSection(spec), ...sections],
+    sections: [
+      tokenSection(url, authorizationServers),
+      accessSection(spec),
+      ...sections,
+    ],
     links: [
       ...(path === undefined
         ? [{ label: 'OpenAPI document', href: '/openapi.json' }]
@@ -52,6 +60,35 @@ export function publicApiDocs(
     },
     factsOf,
   })
+}
+
+/** What the resource metadata tells an app, in words. */
+function tokenSection(url: string, servers: readonly string[]): DocsSection {
+  return {
+    title: 'Getting an access token',
+    text: 'Your app gets one with OAuth: it sends the person to sign in, they choose what it may do, and it gets a token. Give your OAuth library these, and ask for the permissions below as scopes.',
+    items: [
+      ...servers.map((server) => ({
+        name: server,
+        text: `The authorization server, which gives out the tokens. What it supports, and how to register an app, is usually at \`${serverMetadataUrl(server)}\`.`,
+      })),
+      {
+        name: `${url}/mcp`,
+        text: 'The resource the token is for. One token works for every call here and for the MCP tools.',
+      },
+    ],
+  }
+}
+
+/** RFC 8414: a path of the issuer goes after the well-known one. */
+function serverMetadataUrl(issuer: string): string {
+  if (!URL.canParse(issuer)) {
+    throw new Error(
+      `createPublicApi(): authorizationServers: "${issuer}" is not a URL`,
+    )
+  }
+  const { origin, pathname } = new URL(issuer)
+  return `${origin}/.well-known/oauth-authorization-server${pathname.replace(/\/$/, '')}`
 }
 
 function accessSection({

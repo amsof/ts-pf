@@ -28,6 +28,8 @@ export type DocsPagesOptions = {
    * becomes `Bearer $TOKEN` in a command.
    */
   requestHeaders?: Readonly<Record<string, string>>
+  /** Headings of the areas where the path says too little: `{ faqs: 'FAQs' }`. */
+  areas?: Readonly<Record<string, string>>
   /** More on the first page. */
   sections?: readonly DocsSection[]
   links?: readonly DocsLink[]
@@ -67,6 +69,13 @@ export function docsPages(
   }
   for (const { href } of links) assertLink(href)
 
+  const known = new Set(catalog.procedures.map(({ path: [area] }) => area))
+  for (const area of Object.keys(options.areas ?? {})) {
+    if (!known.has(area)) {
+      throw new Error(`docsPages(): no call starts with area "${area}"`)
+    }
+  }
+
   const pages = pagesOf(catalog, {
     title,
     description,
@@ -74,6 +83,7 @@ export function docsPages(
     url,
     links,
     requestHeaders: options.requestHeaders ?? {},
+    areas: options.areas ?? {},
     sections: options.sections ?? [],
     factsOf: options.factsOf ?? (() => ({})),
     ...(options.mcp && { mcp: options.mcp }),
@@ -91,7 +101,7 @@ export function docsPages(
           'content-security-policy': CONTENT_SECURITY_POLICY,
         }),
       ],
-      [`${page.path}.md`, file('text/markdown', renderMarkdown(page))],
+      [`${page.path}.md`, file('text/markdown', renderMarkdown(page, pages))],
     ]),
     [`${path}/style.css`, file('text/css', STYLE)],
     [`${path}/copy.js`, file('text/javascript', COPY_SCRIPT)],
