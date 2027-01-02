@@ -1,5 +1,28 @@
 # @ts-pf/public-api
 
+## 1.12.0
+
+### Minor Changes
+
+- [#129](https://github.com/amsof/ts-pf/pull/129) [`38b6dec`](https://github.com/amsof/ts-pf/commit/38b6dec85bee41a0a5ae9f2b4d00a7c4770124e3) Thanks [@crobinson42](https://github.com/crobinson42)! - Docs pages: what the first app that used them was missing.
+  
+  - `areas: { faqs: 'FAQs' }` in `docsPages()` and in `createPublicApi({ docs })` sets the heading of an area.
+  - The pages of `createPublicApi` say how to get an access token, from `authorizationServers`. Remove a section of your own that says the same.
+  - `auditSamples(contract)` in `@ts-pf/docs/pages` checks each sample request against its input schema, for rules that JSON Schema can't carry.
+  - Links to a call in the markdown pages go to its heading. A union that is used again is named by its type, not `value`. A `YYYY-MM-DD` pattern is shown as that, and its sample is a date.
+  - An error that several calls on a page give shows its sample once. A boolean in a sample is `false`, so that a pasted request switches nothing on.
+
+### Patch Changes
+
+- Updated dependencies [[`38b6dec`](https://github.com/amsof/ts-pf/commit/38b6dec85bee41a0a5ae9f2b4d00a7c4770124e3)]:
+  - @ts-pf/docs@1.12.0
+  - @ts-pf/http@1.12.0
+  - @ts-pf/mcp@1.12.0
+  - @ts-pf/openapi@1.12.0
+  - @ts-pf/protocol@1.12.0
+  - @ts-pf/server@1.12.0
+  - @ts-pf/server-http@1.12.0
+
 ## 1.11.0
 
 ### Minor Changes

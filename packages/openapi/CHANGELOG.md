@@ -1,5 +1,12 @@
 # @ts-pf/openapi
 
+## 1.12.0
+
+### Patch Changes
+
+- Updated dependencies [[`38b6dec`](https://github.com/amsof/ts-pf/commit/38b6dec85bee41a0a5ae9f2b4d00a7c4770124e3)]:
+  - @ts-pf/docs@1.12.0
+
 ## 1.11.0
 
 ### Minor Changes

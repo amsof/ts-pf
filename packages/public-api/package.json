@@ -1,6 +1,6 @@
 {
   "name": "@ts-pf/public-api",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "Opt-in public API from a ts-pf contract: HTTP, MCP tools, OpenAPI and docs pages behind one scope check",
   "keywords": [
     "ts-pf",
@@ -54,13 +54,13 @@
     "lint": "biome check src tests"
   },
   "dependencies": {
-    "@ts-pf/docs": "^1.11.0",
-    "@ts-pf/http": "^1.11.0",
-    "@ts-pf/mcp": "^1.11.0",
-    "@ts-pf/openapi": "^1.11.0",
-    "@ts-pf/protocol": "^1.11.0",
-    "@ts-pf/server": "^1.11.0",
-    "@ts-pf/server-http": "^1.11.0"
+    "@ts-pf/docs": "^1.12.0",
+    "@ts-pf/http": "^1.12.0",
+    "@ts-pf/mcp": "^1.12.0",
+    "@ts-pf/openapi": "^1.12.0",
+    "@ts-pf/protocol": "^1.12.0",
+    "@ts-pf/server": "^1.12.0",
+    "@ts-pf/server-http": "^1.12.0"
   },
   "peerDependencies": {
     "@modelcontextprotocol/server": ">=2.3.0 <3"
@@ -68,10 +68,10 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.3.0",
     "@modelcontextprotocol/server": "^2.3.0",
-    "@ts-pf/client": "^1.11.0",
-    "@ts-pf/client-http": "^1.11.0",
-    "@ts-pf/contract": "^1.11.0",
-    "@ts-pf/stream": "^1.11.0",
+    "@ts-pf/client": "^1.12.0",
+    "@ts-pf/client-http": "^1.12.0",
+    "@ts-pf/contract": "^1.12.0",
+    "@ts-pf/stream": "^1.12.0",
     "zod": "^4.0.0"
   }
 }
