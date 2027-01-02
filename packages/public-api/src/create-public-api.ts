@@ -122,11 +122,8 @@ export function createPublicApi<T, Ctx extends PublicApiContext>(
     throw new Error(`createPublicApi(): url "${url}" is not an origin`)
   }
   const maxBodySize = options.maxBodySize ?? 1024 * 1024
-  const metadata = resourceMetadata(
-    spec,
-    url,
-    options.authorizationServers ?? [url],
-  )
+  const authorizationServers = options.authorizationServers ?? [url]
+  const metadata = resourceMetadata(spec, url, authorizationServers)
   const interceptors = [
     ...(options.interceptors ?? []),
     enforceScope(spec.codes.missingScope),
@@ -201,7 +198,13 @@ export function createPublicApi<T, Ctx extends PublicApiContext>(
   const document = spec.openapi(url)
   const docs =
     options.docs &&
-    publicApiDocs(spec, url, describeTools(toolset), options.docs)
+    publicApiDocs(
+      spec,
+      url,
+      describeTools(toolset),
+      authorizationServers,
+      options.docs,
+    )
 
   /** Runs before the body is read: a stranger learns nothing, not even a 404. */
   const authenticate = async (request: Request) => {

@@ -138,7 +138,7 @@ class Sampler {
       case 'integer':
         return numberIn(schema, type === 'integer')
       case 'boolean':
-        return true
+        return false // pasted as it is, it should switch nothing on
       case 'null':
         return null
       case 'array':
@@ -313,7 +313,7 @@ function guesses(pattern: unknown): string[] {
   const runs = ['1', 'a', 'A'].map((char) => char.repeat(count || 1))
   return start
     ? [`${start}string`, ...runs.map((run) => start + run), start]
-    : [...runs, '09:30']
+    : [...runs, '2026-01-31', '09:30', '2026-01-31T09:30:00Z']
 }
 
 /** A pattern can take time that doubles with each character, so long texts are not tried. */

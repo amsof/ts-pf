@@ -1,3 +1,4 @@
+export { auditSamples, type SampleFinding } from './pages/audit-samples.js'
 export type {
   DocsEffect,
   DocsFacts,

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { catalog, docs } from '../src/index.js'
 import {
+  auditSamples,
   type DocsPagesOptions,
   type DocsTool,
   docsPages,
@@ -194,6 +195,26 @@ Answer:
     )
   })
 
+  it('takes the heading of an area, and refuses one that is not there', () => {
+    const { at } = pages(contract, { areas: { starMaps: 'Maps of the sky' } })
+    expect(at('/docs/api/starMaps.md')).toContain('# Maps of the sky\n')
+    expect(at('/llms.txt')).toContain('[Maps of the sky](')
+    expect(() => pages(contract, { areas: { starmaps: 'x' } })).toThrow(
+      'no call starts with area "starmaps"',
+    )
+  })
+
+  it('shows a sample of the same error once on a page', () => {
+    const errors = { GONE: { message: 'No more.' } }
+    const source = router({
+      a: { b: procedure.errors(errors), c: procedure.errors(errors) },
+      d: procedure,
+    })
+    const body = pages(source).at('/docs/api/a.md')
+    expect(body.match(/- `GONE`: No more\./g)).toHaveLength(2)
+    expect(body.match(/"code": "GONE"/g)).toHaveLength(1)
+  })
+
   it('moves as a whole with `path`', () => {
     const { all, at } = pages(contract, { path: '/docs/v1' })
     expect(all.has('/docs')).toBe(false)
@@ -364,6 +385,30 @@ describe('fields', () => {
     expect(inputOf(z.object({ tree: Node }))).toContain(
       'each the same shape as `tree`',
     )
+  })
+
+  it('names a union that is used again by what it is', () => {
+    const Time = z
+      .union([z.object({ at: z.string() }), z.object({ day: z.string() })])
+      .meta({ id: 'Time' })
+    expect(inputOf(z.object({ arrive: Time, leave: Time }))).toContain(
+      '- `leave` `object`, required, the same shape as `arrive`',
+    )
+  })
+
+  it('takes any pattern', () => {
+    expect(inputOf(z.object({ a: z.string().regex(/constructor/) }))).toBe(
+      '- `a` `string`, required, matches `constructor`',
+    )
+  })
+
+  it('shows a date pattern as a date', () => {
+    const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+    expect(inputOf(z.object({ day }))).toBe(
+      '- `day` `string`, required, written as `YYYY-MM-DD`',
+    )
+    const source = router({ a: { b: procedure.input(z.object({ day })) } })
+    expect(pages(source).at('/docs/api/a.md')).toContain('"day": "2026-01-31"')
   })
 
   it('reads TypeBox', () => {
@@ -559,6 +604,31 @@ describe('samples', () => {
     ).toEqual({ title: 'Dune', limit: 20, sort: 'added', near: 'sea' })
   })
 
+  it('switches nothing on', () => {
+    expect(sampleFor(z.object({ notify: z.boolean() }))).toEqual({
+      notify: false,
+    })
+  })
+
+  it('is checked against rules that JSON Schema has no words for', async () => {
+    const Parcel = z
+      .object({ kind: z.enum(['gift', 'plain']), note: z.string().optional() })
+      .refine(({ kind, note }) => kind === 'plain' || note, {
+        message: 'A gift needs a note.',
+        path: ['note'],
+      })
+    const withNote = Parcel.meta({ examples: [{ kind: 'gift', note: 'a' }] })
+    const source = (input: z.ZodType) =>
+      router({
+        parcels: { add: procedure.input(input), list: procedure },
+        ours: procedure.input(Parcel).meta(docs({ hidden: true })),
+      })
+    expect(await auditSamples(source(Parcel))).toEqual([
+      { path: 'parcels.add', message: 'note: A gift needs a note.' },
+    ])
+    expect(await auditSamples(source(withNote))).toEqual([])
+  })
+
   it('takes an option of a union that has an end', () => {
     const Sum = z.object({
       op: z.string(),
@@ -731,6 +801,22 @@ describe('MCP tools', () => {
     mcp: { url: 'https://api.example.com/mcp', text: 'Sign in.', tools },
   })
 
+  it('links to the right one of two headings with one text', () => {
+    const call = procedure.meta(docs({ title: 'Output  of it' }))
+    const source = router({ a: { b: call, c: call } })
+    const tool = (path: string) => ({
+      name: path,
+      description: '',
+      inputSchema: {},
+      effect: 'read' as const,
+      path,
+    })
+    const mcp = { url: 'https://x.example', tools: [tool('a.b'), tool('a.c')] }
+    const body = pages(source, { mcp }).at('/docs/mcp.md')
+    expect(body).toContain('(</docs/api/a.md#output-of-it>)')
+    expect(body).toContain('(</docs/api/a.md#output-of-it-1>)')
+  })
+
   it('names the server in a way the command takes', () => {
     const mcp = { url: 'https://x.example/mcp', name: 'a; rm -rf ~', tools }
     expect(pages(contract, { mcp }).at('/docs/mcp.md')).toContain(
@@ -753,7 +839,7 @@ describe('MCP tools', () => {
     )
     expect(body).toContain('"url": "https://api.example.com/mcp"')
     expect(body).toContain(
-      '- `planets_find` [Find a planet](</docs/api/planets.md>): Only reads',
+      '- `planets_find` [Find a planet](</docs/api/planets.md#find-a-planet>): Only reads',
     )
     expect(body).toContain(`## Sky report
 

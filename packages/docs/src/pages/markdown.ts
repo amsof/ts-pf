@@ -7,35 +7,46 @@ import {
   type Page,
 } from './model.js'
 
-export function renderMarkdown(page: Page): string {
-  const blocks = page.blocks.map(renderBlock)
+/** `pages` are all of them: a link to a heading needs the headings of its page. */
+export function renderMarkdown(page: Page, pages: readonly Page[]): string {
+  const anchors = anchorsOf(pages)
+  const blocks = page.blocks.map((block) => renderBlock(block, anchors))
   return `${[headingLine(1, page.title), ...blocks].join('\n\n')}\n`
 }
 
-function renderBlock(block: Block): string {
+function renderBlock(block: Block, anchors: Anchors): string {
   switch (block.kind) {
     case 'heading':
       return headingLine(block.level, block.text)
     case 'text':
-      return block.parts.map(renderInline).join('').trim()
+      return block.parts
+        .map((part) => renderInline(part, anchors))
+        .join('')
+        .trim()
     case 'code':
       return `${block.label}:\n\n${fenced(block)}`
     case 'sides':
-      return [...block.samples, ...block.fields].map(renderBlock).join('\n\n')
+      return [...block.samples, ...block.fields]
+        .map((part) => renderBlock(part, anchors))
+        .join('\n\n')
     case 'items':
-      return renderItems(block.items, '').trimEnd()
+      return renderItems(block.items, anchors).trimEnd()
   }
 }
 
-function renderItems(items: readonly Item[], indent: string): string {
+function renderItems(
+  items: readonly Item[],
+  anchors: Anchors,
+  indent = '',
+): string {
   return items
     .map(({ head, text, items: nested = [], code }) => {
-      const line = head.map(renderInline).join('')
+      const line = head.map((part) => renderInline(part, anchors)).join('')
       const first = `${indent}- ${line}${text ? `: ${oneLine(text)}` : ''}`
       const inner = `${indent}  `
       return [
         first,
-        ...(nested.length > 0 ? [renderItems(nested, inner)] : []),
+        ...(nested.length > 0 ? [renderItems(nested, anchors, inner)] : []),
         ...(code ? [`\n${fenced(code).replace(/^/gm, inner)}\n`] : []),
       ].join('\n')
     })
@@ -48,11 +59,58 @@ function fenced({ code, language }: Code): string {
   return `${fence}${language ?? ''}\n${code}\n${fence}`
 }
 
-function renderInline(inline: Inline): string {
+function renderInline(inline: Inline, anchors: Anchors): string {
   if (typeof inline === 'string') return markdownText(inline)
   if ('code' in inline) return codeSpan(inline.code)
-  const href = 'page' in inline ? `${inline.page}.md` : inline.href
-  return markdownLink(inline.label, href)
+  if ('href' in inline) return markdownLink(inline.label, inline.href)
+  const address = `${inline.page}.md`
+  const heading = inline.id && anchors.get(`${address}#${inline.id}`)
+  return markdownLink(inline.label, heading || address)
+}
+
+/** By `<path>.md#<id>`, where a heading is in markdown, which makes anchors from texts. */
+type Anchors = ReadonlyMap<string, string>
+
+function anchorsOf(pages: readonly Page[]): Anchors {
+  return new Map(
+    pages.flatMap(({ path, title, blocks }) => {
+      const taken = new Set([slug(title)])
+      return headingsIn(blocks).flatMap(({ text, id }) => {
+        const anchor = unused(slug(text), taken)
+        taken.add(anchor)
+        return id === undefined
+          ? []
+          : [[`${path}.md#${id}`, `${path}.md#${anchor}`] as const]
+      })
+    }),
+  )
+}
+
+function headingsIn(blocks: readonly Block[]): Heading[] {
+  return blocks.flatMap((block) => {
+    if (block.kind === 'heading') return [block]
+    if (block.kind !== 'sides') return []
+    return headingsIn([...block.samples, ...block.fields])
+  })
+}
+
+type Heading = Extract<Block, { kind: 'heading' }>
+
+/** As GitHub and most viewers make it: `Find a planet` → `find-a-planet`. */
+function slug(heading: string): string {
+  return heading
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N} _-]/gu, '')
+    .replaceAll(' ', '-')
+}
+
+/** A heading that is there already gets a number. */
+function unused(anchor: string, taken: ReadonlySet<string>): string {
+  let free = anchor
+  for (let count = 1; taken.has(free); count += 1) free = `${anchor}-${count}`
+  return free
 }
 
 export function headingLine(level: number, text: string): string {

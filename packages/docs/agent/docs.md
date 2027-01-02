@@ -42,14 +42,14 @@ export function serveDocs(request: Request) {
 }
 ```
 
-Addresses: `/docs`, `/docs/api/<first path segment>`, `/docs/mcp` (with `mcp: { url, name?, tools: describeTools(toolset) }`), each also with `.md`; `/llms.txt`, `/docs/llms.txt`, `/docs/style.css`, `/docs/copy.js` (the copy buttons, the only script). Move them with `path`. Headings are `docs({ title })`, or else the path. Every text is plain text with `` `code` `` spans, never markdown or HTML. Each call has a `curl` and a JSON answer made from its schemas (not for files, streams or what has no JSON Schema): give a field `examples` or a default to choose its value there, and mark what the caller fills in with `<…>` in `requestHeaders` (`'Bearer <token>'` → `$TOKEN`). With `@ts-pf/public-api`, don't call it: pass `docs: {}`.
+Addresses: `/docs`, `/docs/api/<first path segment>`, `/docs/mcp` (with `mcp: { url, name?, tools: describeTools(toolset) }`), each also with `.md`; `/llms.txt`, `/docs/llms.txt`, `/docs/style.css`, `/docs/copy.js` (the copy buttons, the only script). Move them with `path`. Headings are `docs({ title })`, or else the path; an area's is its path segment, or `areas: { faqs: 'FAQs' }` (an unknown area throws). Every text is plain text with `` `code` `` spans, never markdown or HTML. Each call has a `curl` and a JSON answer made from its schemas (not for files, streams or what has no JSON Schema): give a field `examples` or a default to choose its value there, and mark what the caller fills in with `<…>` in `requestHeaders` (`'Bearer <token>'` → `$TOKEN`). In a test, `expect(await auditSamples(contract)).toEqual([])`: it finds requests that break a rule JSON Schema can't carry (`.refine()`); fix them with `examples`. With `@ts-pf/public-api`, don't call it: pass `docs: {}`.
 
 ## API
 
 - `docs`, `getDocs`, `catalog`, `walkContract`
 - `registerJsonSchemaConverter`, `toJsonSchema`
 - `canonicalize` (sorted-keys copy for byte-stable JSON)
-- `@ts-pf/docs/pages`: `docsPages`; types `DocsPage`, `DocsPagesOptions`, `DocsTool`, `DocsSection`, `DocsItem`, `DocsLink`, `DocsFacts`, `DocsEffect`
+- `@ts-pf/docs/pages`: `docsPages`, `auditSamples`; types `SampleFinding`, `DocsPage`, `DocsPagesOptions`, `DocsTool`, `DocsSection`, `DocsItem`, `DocsLink`, `DocsFacts`, `DocsEffect`
 
 ## Pair with
 

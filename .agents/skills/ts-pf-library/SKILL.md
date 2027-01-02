@@ -132,6 +132,7 @@ packages/docs/src/
   pages/model.ts      Page / Block / Item / Inline, the one model HTML and markdown are printed from
   pages/schema-items.ts JSON Schema → nested fields with notes; a $def used again is named by where it was described
   pages/samples.ts    JSON Schema → a value that fits, to paste: examples, default, else a filler by type; undefined for a file or a stream
+  pages/audit-samples.ts auditSamples(): each request sample against its own input schema, for a test
   pages/snippets.ts   curl, `claude mcp add`, .mcp.json: shell quoting, `<access token>` → $ACCESS_TOKEN
   pages/json-schema.ts resolveRef, isRecord
   pages/html.ts / markdown.ts / llms-txt.ts / style.ts   the printers (all escaping is here) and the stylesheet; copy-script.ts is served as copy.js
