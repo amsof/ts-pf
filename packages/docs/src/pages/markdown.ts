@@ -1,5 +1,6 @@
 import {
   type Block,
+  type Code,
   codeSpans,
   type Inline,
   type Item,
@@ -18,22 +19,33 @@ function renderBlock(block: Block): string {
     case 'text':
       return block.parts.map(renderInline).join('').trim()
     case 'code':
-      return `\`\`\`\n${block.code}\n\`\`\``
+      return `${block.label}:\n\n${fenced(block)}`
+    case 'sides':
+      return [...block.samples, ...block.fields].map(renderBlock).join('\n\n')
     case 'items':
-      return renderItems(block.items, '')
+      return renderItems(block.items, '').trimEnd()
   }
 }
 
 function renderItems(items: readonly Item[], indent: string): string {
   return items
-    .map(({ head, text, items: nested = [] }) => {
+    .map(({ head, text, items: nested = [], code }) => {
       const line = head.map(renderInline).join('')
       const first = `${indent}- ${line}${text ? `: ${oneLine(text)}` : ''}`
-      return nested.length > 0
-        ? `${first}\n${renderItems(nested, `${indent}  `)}`
-        : first
+      const inner = `${indent}  `
+      return [
+        first,
+        ...(nested.length > 0 ? [renderItems(nested, inner)] : []),
+        ...(code ? [`\n${fenced(code).replace(/^/gm, inner)}\n`] : []),
+      ].join('\n')
     })
     .join('\n')
+}
+
+function fenced({ code, language }: Code): string {
+  const runs = code.match(/`{3,}/g) ?? []
+  const fence = '`'.repeat(Math.max(2, ...runs.map((run) => run.length)) + 1)
+  return `${fence}${language ?? ''}\n${code}\n${fence}`
 }
 
 function renderInline(inline: Inline): string {

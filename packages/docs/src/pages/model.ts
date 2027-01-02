@@ -14,6 +14,16 @@ export type Item = {
   readonly head: readonly Inline[]
   readonly text?: string
   readonly items?: readonly Item[]
+  /** What it looks like. The HTML opens it on a click. */
+  readonly code?: Code
+}
+
+/** Something to paste. */
+export type Code = {
+  readonly code: string
+  /** What it is, such as `Request`. */
+  readonly label: string
+  readonly language?: 'sh' | 'json'
 }
 
 export type Block =
@@ -23,8 +33,19 @@ export type Block =
       readonly text: string
       readonly id?: string
     }
-  | { readonly kind: 'text'; readonly parts: readonly Inline[] }
-  | { readonly kind: 'code'; readonly code: string }
+  | {
+      readonly kind: 'text'
+      readonly parts: readonly Inline[]
+      /** A button at its end that copies something else than the text. */
+      readonly copy?: { readonly label: string; readonly value: string }
+    }
+  | ({ readonly kind: 'code' } & Code)
+  /** Side by side where there is room, and else one after the other. */
+  | {
+      readonly kind: 'sides'
+      readonly samples: readonly Block[]
+      readonly fields: readonly Block[]
+    }
   | { readonly kind: 'items'; readonly items: readonly Item[] }
 
 export type Page = {
@@ -51,6 +72,17 @@ export const heading = (level: 2 | 3, text: string, id?: string): Block => ({
 })
 
 export const text = (...parts: Inline[]): Block => ({ kind: 'text', parts })
+
+export const code = (
+  label: string,
+  value: string,
+  language?: Code['language'],
+): Block => ({
+  kind: 'code',
+  label,
+  code: value,
+  ...(language && { language }),
+})
 
 export const list = (items: readonly Item[]): Block => ({
   kind: 'items',

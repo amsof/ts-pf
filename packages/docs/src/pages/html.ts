@@ -1,5 +1,6 @@
 import {
   type Block,
+  type Code,
   codeSpans,
   type Inline,
   type Item,
@@ -7,9 +8,9 @@ import {
   type Site,
 } from './model.js'
 
-/** No scripts, and nothing from elsewhere: these pages may share an origin with a sign-in. */
+/** Only our own files, and nothing inline: these pages may share an origin with a sign-in. */
 export const CONTENT_SECURITY_POLICY =
-  "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  "default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 export function renderHtml(page: Page, site: Site): string {
   const isIndex = page.path === site.path
@@ -30,6 +31,7 @@ export function renderHtml(page: Page, site: Site): string {
 <link rel="stylesheet" href="${escapeHtml(site.path)}/style.css">
 <link rel="alternate" type="text/markdown" href="${escapeHtml(page.path)}.md">
 <link rel="describedby" type="text/plain" href="${escapeHtml(site.path)}/llms.txt">
+<script src="${escapeHtml(site.path)}/copy.js" type="module"></script>
 </head>
 <body>
 <header><a href="${escapeHtml(site.path)}">${renderInline(site.title)}</a> <a href="#/pages">All pages</a></header>
@@ -65,25 +67,50 @@ function sectionLinks({ blocks }: Page): string {
 function renderBlock(block: Block): string {
   switch (block.kind) {
     case 'heading': {
-      const id = block.id === undefined ? '' : ` id="${escapeHtml(block.id)}"`
-      return `<h${block.level}${id}>${renderInline(block.text)}</h${block.level}>`
+      const { level, id } = block
+      const label = renderInline(block.text)
+      return id === undefined
+        ? `<h${level}>${label}</h${level}>`
+        : `<h${level} id="${escapeHtml(id)}"><a href="#${encodeURIComponent(id)}">${label}</a></h${level}>`
     }
     case 'text':
-      return `<p>${block.parts.map(renderInline).join('')}</p>`
+      return `<p>${block.parts.map(renderInline).join('')}${block.copy ? ` ${copyButton(block.copy.label, block.copy.value)}` : ''}</p>`
     case 'code':
-      return `<pre tabindex="0"><code>${escapeHtml(block.code)}</code></pre>`
+      return renderCode(block)
+    case 'sides':
+      return `<div class="sides">
+<div>
+${block.samples.map(renderBlock).join('\n')}
+</div>
+<div>
+${block.fields.map(renderBlock).join('\n')}
+</div>
+</div>`
     case 'items':
       return renderItems(block.items)
   }
 }
 
 function renderItems(items: readonly Item[]): string {
-  const rows = items.map(({ head, text, items: nested = [] }) => {
+  const rows = items.map(({ head, text, items: nested = [], code }) => {
     const note = text ? `<p>${renderInline(text)}</p>` : ''
     const inner = nested.length > 0 ? renderItems(nested) : ''
-    return `<li>${head.map(renderInline).join('')}${note}${inner}</li>`
+    const line = head.map(renderInline).join('')
+    return code
+      ? `<li><details><summary>${line}</summary>${note}${inner}${renderCode(code)}</details></li>`
+      : `<li>${line}${note}${inner}</li>`
   })
   return `<ul>${rows.join('\n')}</ul>`
+}
+
+function renderCode({ label, code }: Code): string {
+  return `<figure><figcaption>${escapeHtml(label)} ${copyButton('Copy')}</figcaption><pre tabindex="0"><code>${escapeHtml(code)}</code></pre></figure>`
+}
+
+/** Copies `value`, or else the code it is above. Hidden until the script runs. */
+function copyButton(label: string, value?: string): string {
+  const data = value === undefined ? '' : ` data-copy="${escapeHtml(value)}"`
+  return `<button type="button" class="copy"${data} hidden>${escapeHtml(label)}</button>`
 }
 
 function renderInline(inline: Inline): string {

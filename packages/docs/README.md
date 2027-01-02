@@ -74,18 +74,19 @@ export function serveDocs(request: Request): Response | null {
 | Address | What |
 | --- | --- |
 | `/docs` | How to make a call, your sections, the errors every call can give, and the list of pages |
-| `/docs/api/<area>` | The calls that start with this path segment: input, output and errors, field by field |
-| `/docs/mcp` | The MCP tools, when you give them |
+| `/docs/api/<area>` | The calls that start with this path segment: a `curl` command, a sample answer and its own errors to copy, and input and output field by field |
+| `/docs/mcp` | How to connect an AI app, with setup to copy for Claude Code, and the MCP tools, when you give them |
 | each of these with `.md` | The same page as markdown |
 | `/llms.txt` and `/docs/llms.txt` | The index an AI app reads first ([llmstxt.org](https://llmstxt.org)), linking to the markdown |
-| `/docs/style.css` | The stylesheet of the HTML pages |
+| `/docs/style.css`, `/docs/copy.js` | The stylesheet of the HTML pages, and the script of their copy buttons |
 
 - Render once, at start. A new procedure is in every form with no docs edit, and a `hidden` one in none.
 - Headings come from `docs({ title })`, or else the path. Texts come from `description`, or else `summary`, and from the descriptions in your schemas. They are plain text: only `` `code` `` is markup, and anything else is shown as written.
-- The HTML runs no script and loads nothing from elsewhere, and its headers say so to the browser, so it can share an address with a sign-in.
+- Samples are made from your schemas. Put `examples` (`.meta({ examples: ['Dune'] })` in Zod) or a default on a field to choose its value; without one it is a plain filler such as `"string"`. A request has the required fields, and the optional ones with an example or a default. A filler can miss a rule that only your code knows, a `pattern` that is more than a prefix or a length, or `uniqueItems`: give such a field an example. There is no sample where JSON can't carry the value, or the schema has no JSON Schema: a file, a stream, `z.date()`.
+- The HTML runs one script, a few lines for the copy buttons, and loads nothing from elsewhere. Its headers keep every inline script and every other origin out, so it can share an address with a sign-in. Without the script the pages are complete, and have no buttons.
 - Everything in the catalog's schemas and in these options becomes public. Filter the catalog first if some of it should not be.
 
-Options: `title`, `description`, `path` (default `/docs`), `url` (the origin, for the example and absolute links), `requestHeaders` (shown in the example), `sections` (`{ title, text?, items?: { name, text? }[] }`), `links` (`{ label, href }`), `mcp` (`{ url, text?, tools }`, with `tools` from [`describeTools()`](../mcp) in `@ts-pf/mcp`), and `factsOf(procedure)` (`{ effect?, permission?, retryKey? }`, read from your own meta).
+Options: `title`, `description`, `path` (default `/docs`), `url` (the origin, for the samples and absolute links), `requestHeaders` (shown in the samples; `Bearer <access token>` becomes `Bearer $ACCESS_TOKEN` in a command), `sections` (`{ title, text?, items?: { name, text? }[] }`), `links` (`{ label, href }`), `mcp` (`{ url, name?, text?, tools }`, with `name` what the setup samples call the server (default: from the title), and `tools` from [`describeTools()`](../mcp) in `@ts-pf/mcp`), and `factsOf(procedure)` (`{ effect?, permission?, retryKey? }`, read from your own meta).
 
 For a public API, [`@ts-pf/public-api`](../public-api) does all of this with `docs: {}`. For a console to try calls in, point Scalar or Swagger UI at your [OpenAPI document](../openapi). For a look of your own, feed the markdown pages to your site.
 

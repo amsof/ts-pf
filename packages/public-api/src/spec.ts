@@ -22,7 +22,7 @@ export type PublicApiCodes = {
 export type PublicApiSpecOptions = {
   /** What people call the product, such as `Groupel`. */
   title: string
-  /** The MCP server's name, such as `groupel`. */
+  /** The MCP server's name, such as `groupel`. The setup samples in the docs use it too. */
   name: string
   /** `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`. MAJOR is also the path: `1.9` is served at `/v1`. */
   version: string

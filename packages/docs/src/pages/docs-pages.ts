@@ -6,6 +6,7 @@ import {
   type DocsTool,
   pagesOf,
 } from './content.js'
+import { COPY_SCRIPT } from './copy-script.js'
 import { CONTENT_SECURITY_POLICY, renderHtml } from './html.js'
 import { renderLlmsTxt } from './llms-txt.js'
 import { renderMarkdown } from './markdown.js'
@@ -21,13 +22,25 @@ export type DocsPagesOptions = {
   path?: string
   /** The origin the API is served at, such as `https://api.example.com`. */
   url?: string
-  /** Headers every call needs, to show in the example: `{ authorization: 'Bearer <token>' }`. */
+  /**
+   * Headers every call needs, to show in the samples. What is between `<` and
+   * `>` is for the reader to fill in: `{ authorization: 'Bearer <token>' }`
+   * becomes `Bearer $TOKEN` in a command.
+   */
   requestHeaders?: Readonly<Record<string, string>>
   /** More on the first page. */
   sections?: readonly DocsSection[]
   links?: readonly DocsLink[]
-  /** Adds a page of MCP tools, and to each call its tool. */
-  mcp?: { url: string; text?: string; tools: readonly DocsTool[] }
+  /**
+   * Adds a page of MCP tools, and to each call its tool. `name` is what the
+   * setup samples call the server; default: made from the title.
+   */
+  mcp?: {
+    url: string
+    name?: string
+    text?: string
+    tools: readonly DocsTool[]
+  }
   /** What your meta says about a procedure. All of it is published. */
   factsOf?: (procedure: CatalogProcedure) => DocsFacts
 }
@@ -40,7 +53,7 @@ export type DocsPage = {
 
 /**
  * A catalog as documentation, by address: HTML pages, the same pages as
- * markdown (`.md`), and `llms.txt`. Render it once at start. It serves
+ * markdown (`.md`), and `llms.txt`, with samples to copy. Render it once at start. It serves
  * nothing: look a request's `pathname` up in the map.
  */
 export function docsPages(
@@ -81,6 +94,7 @@ export function docsPages(
       [`${page.path}.md`, file('text/markdown', renderMarkdown(page))],
     ]),
     [`${path}/style.css`, file('text/css', STYLE)],
+    [`${path}/copy.js`, file('text/javascript', COPY_SCRIPT)],
     // The root is where a tool looks first; beside the pages it is theirs alone.
     ['/llms.txt', index],
     [`${path}/llms.txt`, index],

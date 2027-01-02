@@ -131,7 +131,10 @@ packages/docs/src/
   pages/content.ts    what the pages say: overview, one per area (first path segment), MCP tools; DocsTool is structural (mcp is not a dependency)
   pages/model.ts      Page / Block / Item / Inline, the one model HTML and markdown are printed from
   pages/schema-items.ts JSON Schema → nested fields with notes; a $def used again is named by where it was described
-  pages/html.ts / markdown.ts / llms-txt.ts / style.ts   the printers (all escaping is here) and the stylesheet
+  pages/samples.ts    JSON Schema → a value that fits, to paste: examples, default, else a filler by type; undefined for a file or a stream
+  pages/snippets.ts   curl, `claude mcp add`, .mcp.json: shell quoting, `<access token>` → $ACCESS_TOKEN
+  pages/json-schema.ts resolveRef, isRecord
+  pages/html.ts / markdown.ts / llms-txt.ts / style.ts   the printers (all escaping is here) and the stylesheet; copy-script.ts is served as copy.js
 packages/openapi/src/
   index.ts            openapi, OpenAPIOptions, OpenAPIDocument
   openapi.ts          document assembly: resolveProfile, streams: 'omit' catalog filter, protocol / shared error components (or shared-errors.ts), one path per procedure (or an x-ts-pf-streams entry), hoister.finish() → data component names, catalogHash → info, applySchemaPasses

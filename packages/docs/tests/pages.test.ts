@@ -1,4 +1,5 @@
 import { procedure, router } from '@ts-pf/contract'
+import { stream } from '@ts-pf/stream'
 import { Type } from 'typebox'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
@@ -65,6 +66,7 @@ describe('docsPages', () => {
       '/docs/api/starMaps',
       '/docs/api/starMaps.md',
       '/docs/style.css',
+      '/docs/copy.js',
       '/llms.txt',
       '/docs/llms.txt',
     ])
@@ -78,6 +80,48 @@ describe('docsPages', () => {
 
 One planet.
 
+Request:
+
+\`\`\`sh
+curl "$API_URL"/rpc/planets/find \\
+  -H 'content-type: application/json' \\
+  -d '{ "input": { "id": "3f0c8a52-6f0e-4b7a-9a55-0d6f3b1c2e41" } }'
+\`\`\`
+
+Answer:
+
+\`\`\`json
+{
+  "ok": true,
+  "output": {
+    "planet": {
+      "id": "3f0c8a52-6f0e-4b7a-9a55-0d6f3b1c2e41",
+      "name": "string"
+    },
+    "near": [
+      {
+        "id": "b7e1d9c4-2a36-4f58-8c1d-5e9a7f403b62",
+        "name": "string"
+      }
+    ]
+  }
+}
+\`\`\`
+
+### Errors
+
+- \`NO_PLANET\` 404: No such one.
+
+  \`\`\`json
+  {
+    "ok": false,
+    "error": {
+      "code": "NO_PLANET",
+      "message": "No such one."
+    }
+  }
+  \`\`\`
+
 ### Input
 
 - \`id\` \`string\`, required, uuid: From \`planets.list\`.
@@ -88,10 +132,6 @@ One planet.
   - \`id\` \`string\`, uuid
   - \`name\` \`string\`: In English.
 - \`near\` \`object[]\`, each the same shape as \`planet\`
-
-### Errors
-
-- \`NO_PLANET\` 404: No such one.
 `)
     expect(body).toContain('## planets.list')
     expect(pages().at('/docs/api/starMaps.md')).toContain('Draws a map.')
@@ -182,17 +222,22 @@ One planet.
 })
 
 describe('HTML pages', () => {
-  it('links its markdown, its index and its stylesheet, and runs no script', () => {
+  it('links its markdown, its index and its stylesheet, and runs only its own script', () => {
     const page = pages().all.get('/docs/api/planets')
     expect(page?.body).toContain(
       '<link rel="alternate" type="text/markdown" href="/docs/api/planets.md">',
     )
     expect(page?.body).toContain('rel="describedby"')
-    expect(page?.body).toContain('<h2 id="planets/find">Find a planet</h2>')
+    expect(page?.body).toContain(
+      '<h2 id="planets/find"><a href="#planets%2Ffind">Find a planet</a></h2>',
+    )
     expect(page?.body).toContain('href="#planets%2Ffind"')
-    expect(page?.body).not.toMatch(/<script|style=/)
+    expect(page?.body.match(/<script[^>]*>/g)).toEqual([
+      '<script src="/docs/copy.js" type="module">',
+    ])
+    expect(page?.body).not.toMatch(/style=|onclick=/)
     expect(page?.headers['content-security-policy']).toContain(
-      "default-src 'none'; style-src 'self'",
+      "default-src 'none'; script-src 'self'; style-src 'self'",
     )
   })
 })
@@ -205,7 +250,7 @@ it('keeps a label a label, and its code code', () => {
   const { at } = pages(source, { title: 'T] `y`' })
   expect(at('/llms.txt')).toContain('[T\\] `y`](</docs.md>)')
   expect(at('/docs/api/a.md')).toContain('## Get `x` e] f \\#\n')
-  expect(at('/docs/api/a')).toContain('>Get <code>x</code> e] f #</h2>')
+  expect(at('/docs/api/a')).toContain('>Get <code>x</code> e] f #</a></h2>')
   expect(at('/docs/api/pages').match(/id="pages"/g)).toHaveLength(1)
 })
 
@@ -225,7 +270,9 @@ describe('text from a contract', () => {
   it('is never markup in HTML', () => {
     for (const { body, headers } of all.values()) {
       if (!headers['content-type']?.startsWith('text/html')) continue
-      expect(body).not.toMatch(/<script|<b>|<i>|<u>|href="javascript/)
+      expect(body).not.toMatch(
+        /<script(?! src="\/docs\/copy)|<b>|<i>|<u>|href="javascript/,
+      )
     }
     expect(all.get('/docs')?.body).toContain('&lt;script&gt;')
     expect(all.get('/docs')?.body).toContain('<code>&lt;i&gt;</code>')
@@ -439,6 +486,210 @@ describe('fields', () => {
   })
 })
 
+describe('samples', () => {
+  /** The JSON in the request of a procedure that takes `schema`. */
+  function sampleFor(schema: unknown) {
+    const source = catalog(router({ a: { b: procedure } }), { prefix: '/rpc' })
+    for (const call of source.procedures) {
+      call.input = {
+        kind: 'json',
+        jsonSchema:
+          schema instanceof z.ZodType
+            ? z.toJSONSchema(schema, { io: 'input' })
+            : (schema as Record<string, unknown>),
+      }
+    }
+    const body = docsPages(source, { title: 'x' }).get('/docs/api/a.md')?.body
+    const sent = /-d '([\s\S]*?)'\n```/.exec(body ?? '')?.[1]
+    return sent === undefined ? undefined : JSON.parse(sent).input
+  }
+
+  it('fits the schema it is made from', () => {
+    const Author = z.object({ id: z.uuid(), email: z.email().nullable() })
+    const schema = z.object({
+      author: Author,
+      other: z.intersection(Author, z.object({ age: z.int().positive() })),
+      at: z.iso.datetime(),
+      day: z.iso.date(),
+      link: z.url(),
+      short: z.string().max(3),
+      long: z.string().min(20),
+      digits: z.string().regex(/^\d+$/),
+      share: z.number().gt(0).lt(1),
+      step: z.int().min(7).multipleOf(5),
+      below: z.int().max(-3),
+      v7: z.uuidv7(),
+      brief: z.email().max(10),
+      time: z.iso.time(),
+      prefixed: z.string().startsWith('bk_'),
+      zip: z.string().regex(/^\d{5}$/),
+      ulid: z.ulid(),
+      price: z.number().min(19.99).multipleOf(0.01),
+      tags: z.array(z.string()).min(12),
+      none: z.array(z.string()).max(0),
+      pair: z.tuple([z.string(), z.boolean()]),
+      byName: z.record(z.string(), z.number()),
+      byKey: z.record(z.enum(['x', 'y']), z.int()),
+      state: z.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('in') }),
+        z.object({ kind: z.literal('out'), due: z.iso.date() }),
+      ]),
+    })
+    const sample = sampleFor(schema)
+    expect(schema.safeParse(sample).error).toBeUndefined()
+    expect(sample.state).toEqual({ kind: 'in' })
+    expect(sample.author.email).toBe('person@example.com')
+  })
+
+  it('takes your example, then your default, and leaves other optional fields out', () => {
+    expect(
+      sampleFor(
+        z.object({
+          title: z.string().meta({ examples: ['Dune', 'Emma'] }),
+          limit: z.int().default(20),
+          sort: z.enum(['title', 'added']).default('added'),
+          near: z
+            .string()
+            .optional()
+            .meta({ examples: ['sea'] }),
+          query: z.string().optional(),
+          kind: z.enum(['a', 'b']).optional(),
+        }),
+      ),
+    ).toEqual({ title: 'Dune', limit: 20, sort: 'added', near: 'sea' })
+  })
+
+  it('takes an option of a union that has an end', () => {
+    const Sum = z.object({
+      op: z.string(),
+      get left() {
+        return z.union([Sum, z.object({ value: z.number() })])
+      },
+    })
+    expect(sampleFor(z.object({ sum: Sum }))).toEqual({
+      sum: { op: 'string', left: { value: 1 } },
+    })
+  })
+
+  it('keeps the limits of every part', () => {
+    const part = (a: object) => ({ type: 'object', properties: { a } })
+    expect(
+      sampleFor({
+        required: ['a'],
+        allOf: [
+          part({ type: 'integer', minimum: 5 }),
+          part({ type: 'integer', minimum: 3, maximum: 7 }),
+        ],
+      }),
+    ).toEqual({ a: 5 })
+  })
+
+  it('is made quickly from a slow pattern and a huge limit', () => {
+    const slow = z
+      .string()
+      .min(1e9)
+      .regex(/^([a-zA-Z0-9]+)+@x$/)
+    expect(sampleFor(z.object({ slow })).slow).toHaveLength(1000)
+  })
+
+  it('ends a recursion', () => {
+    const Node = z.object({
+      name: z.string(),
+      get up() {
+        return Node.nullable()
+      },
+      get children() {
+        return z.array(Node)
+      },
+    })
+    const sample = sampleFor(z.object({ tree: Node }))
+    expect(sample).toEqual({
+      tree: { name: 'string', up: null, children: [] },
+    })
+    expect(sampleFor(Node)).toEqual({ name: 'string', up: null, children: [] })
+  })
+
+  it('stays small when every definition names every other', () => {
+    const names = Array.from({ length: 12 }, (_, index) => `D${index}`)
+    const all = Object.fromEntries(
+      names.map((name) => [
+        name,
+        { type: 'array', items: { $ref: `#/$defs/${name}` } },
+      ]),
+    )
+    const schema = {
+      $ref: '#/$defs/D0',
+      $defs: Object.fromEntries(
+        names.map((name) => [
+          name,
+          { type: 'object', properties: all, required: names },
+        ]),
+      ),
+    }
+    expect(JSON.stringify(sampleFor(schema)).length).toBeLessThan(10_000)
+  })
+
+  it('reads what is required in a member of a union', () => {
+    expect(
+      sampleFor({
+        type: 'object',
+        properties: { a: { type: 'string' }, b: { type: 'string' } },
+        anyOf: [{ required: ['a'] }, { required: ['b'] }],
+      }),
+    ).toEqual({ a: 'string' })
+  })
+
+  it('has no request to paste for a file, and no answer for a stream', () => {
+    expect(sampleFor(z.object({ photo: z.file() }))).toBeUndefined()
+    const source = router({
+      a: { b: procedure.output(stream(z.string())) },
+    })
+    const body = pages(source).at('/docs/api/a.md')
+    expect(body).toContain('Request:')
+    expect(body).not.toContain('Answer:')
+  })
+
+  it('is quoted for the terminal, with the placeholders as variables', () => {
+    const source = router({
+      a: {
+        b: procedure.input(
+          z.object({ t: z.string().default("it's `id` $(id) \n ```") }),
+        ),
+      },
+    })
+    const { at } = pages(source, {
+      url: 'https://api.example.com',
+      requestHeaders: {
+        authorization: 'Bearer <access token>',
+        x: '$a "b"',
+        y: '<id>_x',
+      },
+    })
+    const body = at('/docs/api/a.md')
+    expect(body).toContain('````sh\ncurl https://api.example.com/rpc/a/b')
+    expect(body).toContain('-H "authorization: Bearer $ACCESS_TOKEN"')
+    expect(body).toContain(`-H 'x: $a "b"'`)
+    expect(body).toContain(`-H "y: $\{ID}_x"`)
+    expect(body).toContain(
+      `-d '{ "input": { "t": "it'\\''s \`id\` $(id) \\n \`\`\`" } }'`,
+    )
+    expect(at('/docs.md')).toContain("export ACCESS_TOKEN='<access token>'")
+    expect(at('/docs.md')).not.toContain('API_URL')
+  })
+
+  it('has buttons that stay hidden until the script runs', () => {
+    const html = pages(contract, { url: 'https://api.example.com' }).at(
+      '/docs/api/planets',
+    )
+    const buttons = html.match(/<button[^>]*>/g) ?? []
+    expect(buttons.length).toBeGreaterThan(3)
+    for (const button of buttons) expect(button).toContain(' hidden>')
+    expect(html).toContain(
+      'data-copy="https://api.example.com/rpc/planets/find"',
+    )
+  })
+})
+
 describe('MCP tools', () => {
   const same = catalog(contract).procedures[0]?.input
   const inputSchema = same?.kind === 'json' ? same.jsonSchema : {}
@@ -463,7 +714,11 @@ describe('MCP tools', () => {
       name: 'sky_report',
       title: 'Sky report',
       description: 'All of it.',
-      inputSchema: { type: 'object', properties: { day: { type: 'string' } } },
+      inputSchema: {
+        type: 'object',
+        properties: { day: { type: 'string' } },
+        required: ['day'],
+      },
       outputSchema: {
         type: 'object',
         properties: { stars: { type: 'integer' } },
@@ -476,6 +731,13 @@ describe('MCP tools', () => {
     mcp: { url: 'https://api.example.com/mcp', text: 'Sign in.', tools },
   })
 
+  it('names the server in a way the command takes', () => {
+    const mcp = { url: 'https://x.example/mcp', name: 'a; rm -rf ~', tools }
+    expect(pages(contract, { mcp }).at('/docs/mcp.md')).toContain(
+      'http a-rm-rf https://x.example/mcp\n',
+    )
+  })
+
   it('shows a call what its tools change', () => {
     const body = at('/docs/api/planets.md')
     expect(body).toContain('`planets_find`. It takes the same input.')
@@ -486,7 +748,10 @@ describe('MCP tools', () => {
 
   it('lists every tool, and describes one that is no call', () => {
     const body = at('/docs/mcp.md')
-    expect(body).toContain('https://api.example.com/mcp')
+    expect(body).toContain(
+      'claude mcp add --transport http planet-api https://api.example.com/mcp\n',
+    )
+    expect(body).toContain('"url": "https://api.example.com/mcp"')
     expect(body).toContain(
       '- `planets_find` [Find a planet](</docs/api/planets.md>): Only reads',
     )
@@ -498,7 +763,15 @@ All of it.
 
 The tool takes:
 
-- \`day\` \`string\`, optional
+- \`day\` \`string\`, required
+
+Arguments:
+
+\`\`\`json
+{
+  "day": "string"
+}
+\`\`\`
 
 The tool gives back:
 

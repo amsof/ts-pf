@@ -46,6 +46,7 @@ export function publicApiDocs(
     ],
     mcp: {
       url: `${url}/mcp`,
+      name: spec.name,
       text: 'The app then opens a sign-in, where you choose what it may do. It is shown only the tools you allowed.',
       tools,
     },

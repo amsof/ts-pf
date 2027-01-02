@@ -5,8 +5,11 @@ import type {
   JsonSchema,
   ProcedureCatalog,
 } from '../types.js'
+import { isRecord } from './json-schema.js'
 import {
   type Block,
+  type Code,
+  code,
   heading,
   type Inline,
   type Item,
@@ -14,7 +17,16 @@ import {
   type Page,
   text,
 } from './model.js'
+import { jsonSampleOf, sampleOf } from './samples.js'
 import { jsonSchemaItems, schemaItems } from './schema-items.js'
+import {
+  claudeMcpAdd,
+  curl,
+  exportLines,
+  mcpJson,
+  pretty,
+  serverName,
+} from './snippets.js'
 
 /** What a call does to data. */
 export type DocsEffect = 'read' | 'write' | 'destructive'
@@ -68,6 +80,7 @@ export type Content = {
   readonly links: readonly DocsLink[]
   readonly mcp?: {
     readonly url: string
+    readonly name?: string
     readonly text?: string
     readonly tools: readonly DocsTool[]
   }
@@ -160,27 +173,42 @@ function callingBlocks(
   { protocol, prefix = '' }: ProcedureCatalog,
   { url, requestHeaders }: Content,
 ): Block[] {
-  const headers = { 'content-type': 'application/json', ...requestHeaders }
+  const headers = headersOf(requestHeaders)
+  const exports = exportLines(url, headers)
   return [
     heading(2, 'Making a call'),
     text(
       `Every call is a ${protocol.method} with a JSON body. What it takes goes in \`input\`; leave that out when it takes nothing.`,
     ),
-    {
-      kind: 'code',
-      code: [
+    code(
+      'Request',
+      [
         `${protocol.method} ${url}${prefix}/<area>/<call>`,
         ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`),
         '',
         '{"input": {}}',
       ].join('\n'),
-    },
+    ),
     text('The answer is one of these:'),
-    {
-      kind: 'code',
-      code: '{"ok": true, "output": ...}\n{"ok": false, "error": {"code": "...", "message": "...", "data": ...}}',
-    },
+    code(
+      'Answer',
+      '{"ok": true, "output": ...}\n{"ok": false, "error": {"code": "...", "message": "...", "data": ...}}',
+    ),
+    ...(exports.length > 0
+      ? [
+          text(
+            'Each call has a request to paste into a terminal. Set this there first:',
+          ),
+          code('Terminal', exports.join('\n'), 'sh'),
+        ]
+      : []),
   ]
+}
+
+function headersOf(
+  requestHeaders: Content['requestHeaders'],
+): Record<string, string> {
+  return { 'content-type': 'application/json', ...requestHeaders }
 }
 
 function areaPages(
@@ -221,34 +249,103 @@ function callBlocks(
   shared: readonly CatalogError[],
 ): Block[] {
   const { docs, input, output, expand, href, key } = procedure
+  const address = href ?? key
   const facts = content.factsOf(procedure)
-  const errors = procedure.errors.filter(
-    (error) => !shared.some((common) => isSame(common, error)),
-  )
   const inputItems = input ? schemaItems(input, 'input') : []
   const tools = toolsFor(procedure, content)
   return [
     heading(2, callTitle(procedure), key),
-    text({ code: `${catalog.protocol.method} ${href ?? key}` }),
+    {
+      kind: 'text',
+      parts: [{ code: `${catalog.protocol.method} ${address}` }],
+      copy: { label: 'Copy address', value: `${content.url}${address}` },
+    },
     ...(docs?.deprecated ? [text('Deprecated: do not build on it.')] : []),
     ...(callText(procedure) ? [text(callText(procedure))] : []),
     ...factBlocks(facts),
-    heading(3, 'Input'),
-    fields(inputItems),
-    heading(3, 'Output'),
-    output ? fields(schemaItems(output, 'output')) : text('Not described.'),
-    ...(expand
+    {
+      kind: 'sides',
+      samples: sampleBlocks(procedure, content, facts, shared),
+      fields: [
+        heading(3, 'Input'),
+        fields(inputItems),
+        heading(3, 'Output'),
+        output ? fields(schemaItems(output, 'output')) : text('Not described.'),
+        ...(expand
+          ? [
+              text(
+                `Name any of these in \`${expand.key}\` to get them in full: ${Object.keys(expand.fields).join(', ')}.`,
+              ),
+            ]
+          : []),
+      ],
+    },
+    ...tools.flatMap((tool) => toolUseBlocks(tool, procedure, inputItems)),
+  ]
+}
+
+/** The call to paste, what it gives back, and the errors that are its own. */
+function sampleBlocks(
+  procedure: CatalogProcedure,
+  content: Content,
+  { retryKey }: DocsFacts,
+  shared: readonly CatalogError[],
+): Block[] {
+  const { input, output, href } = procedure
+  const sent = input && sampleOf(input)
+  const got = output && sampleOf(output)
+  const errors = procedure.errors.filter(
+    (error) => !shared.some((common) => isSame(common, error)),
+  )
+  return [
+    ...(href !== undefined && (!input || sent !== undefined)
       ? [
-          text(
-            `Name any of these in \`${expand.key}\` to get them in full: ${Object.keys(expand.fields).join(', ')}.`,
+          code(
+            'Request',
+            curl({
+              url: content.url,
+              href,
+              headers: headersOf(content.requestHeaders),
+              body: input ? { input: sent } : {},
+            }),
+            'sh',
+          ),
+          ...(retryKey
+            ? [
+                text(
+                  'Put in a new ',
+                  { code: retryKey },
+                  ' each time. The same one again counts as the same call.',
+                ),
+              ]
+            : []),
+        ]
+      : []),
+    ...(got === undefined
+      ? []
+      : [code('Answer', pretty({ ok: true, output: got }), 'json')]),
+    ...(errors.length > 0
+      ? [
+          heading(3, 'Errors'),
+          list(
+            errors.map((error) => ({
+              ...errorItem(error),
+              code: errorSample(error),
+            })),
           ),
         ]
       : []),
-    ...(errors.length > 0
-      ? [heading(3, 'Errors'), list(errors.map(errorItem))]
-      : []),
-    ...tools.flatMap((tool) => toolUseBlocks(tool, procedure, inputItems)),
   ]
+}
+
+function errorSample({ code, message = code, data }: CatalogError): Code {
+  const sample = data && sampleOf(data)
+  const error = { code, message, ...(sample !== undefined && { data: sample }) }
+  return {
+    label: 'Answer',
+    code: pretty({ ok: false, error }),
+    language: 'json',
+  }
 }
 
 function fields(items: readonly Item[]): Block {
@@ -290,11 +387,11 @@ function toolUseBlocks(
   const sameInput = isSame(toolItems, inputItems)
   return [
     heading(3, 'MCP tool'),
-    text(...toolName(tool), sameInput ? '. It takes the same input.' : '.'),
+    toolLine(tool, sameInput ? '. It takes the same input.' : '.'),
     ...(tool.description.trim() === callText(procedure)
       ? []
       : [text(tool.description.trim())]),
-    ...(sameInput ? [] : toolInputBlocks(toolItems)),
+    ...(sameInput ? [] : toolInputBlocks(tool, toolItems)),
     ...toolResultBlocks(tool),
   ]
 }
@@ -305,9 +402,27 @@ function toolName({ name, through }: DocsTool): Inline[] {
     : [{ code: name }]
 }
 
-function toolInputBlocks(items: readonly Item[]): Block[] {
+function toolLine(tool: DocsTool, rest: string): Block {
+  return {
+    kind: 'text',
+    parts: [...toolName(tool), rest],
+    copy: { label: 'Copy name', value: tool.name },
+  }
+}
+
+function toolInputBlocks(
+  { inputSchema }: DocsTool,
+  items: readonly Item[],
+): Block[] {
+  const sample = jsonSampleOf(inputSchema)
   return items.length > 0
-    ? [text('The tool takes:'), list(items)]
+    ? [
+        text('The tool takes:'),
+        list(items),
+        ...(isRecord(sample) && Object.keys(sample).length > 0
+          ? [code('Arguments', pretty(sample), 'json')]
+          : []),
+      ]
     : [text('The tool takes nothing.')]
 }
 
@@ -322,6 +437,7 @@ function toolResultBlocks({ outputSchema }: DocsTool): Block[] {
 
 function toolsPage({ procedures }: ProcedureCatalog, content: Content): Page {
   const { url = '', text: body, tools = [] } = content.mcp ?? {}
+  const name = serverName(content.mcp?.name ?? content.title)
   const callOf = (tool: DocsTool) =>
     procedures.find((procedure) => calls(tool, procedure))
   const own = tools.filter((tool) => !callOf(tool))
@@ -333,15 +449,19 @@ function toolsPage({ procedures }: ProcedureCatalog, content: Content): Page {
       text(
         'AI apps such as Claude and ChatGPT use the same API as tools. Add this address to the app as a remote MCP server:',
       ),
-      { kind: 'code', code: url },
+      code('Address', url),
       ...(body ? [text(body.trim())] : []),
+      heading(2, 'Claude Code'),
+      code('Terminal', claudeMcpAdd(name, url), 'sh'),
+      text('Or for everyone who works on a project, in a file at its root:'),
+      code('.mcp.json', mcpJson(name, url), 'json'),
       heading(2, 'Tools'),
       list(tools.map((tool) => toolItem(tool, callOf(tool), content))),
       ...own.flatMap((tool) => [
         heading(2, tool.title ?? tool.name, tool.name),
-        text(...toolName(tool), `. ${EFFECTS[tool.effect]}.`),
+        toolLine(tool, `. ${EFFECTS[tool.effect]}.`),
         ...(tool.description ? [text(tool.description.trim())] : []),
-        ...toolInputBlocks(jsonSchemaItems(tool.inputSchema, 'input')),
+        ...toolInputBlocks(tool, jsonSchemaItems(tool.inputSchema, 'input')),
         ...toolResultBlocks(tool),
       ]),
     ],

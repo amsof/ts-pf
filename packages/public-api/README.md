@@ -129,12 +129,13 @@ const api = createPublicApi(app, {
 })
 ```
 
-- `/docs` says how to make a call, what each permission allows and which errors every call can give. `/docs/api/<area>` has each call with its permission, fields, errors and MCP tool. `/docs/mcp` says how to connect an AI app, and lists the tools.
+- `/docs` says how to make a call, what each permission allows and which errors every call can give. `/docs/api/<area>` has each call with a `curl` command and a sample answer to copy, its permission, fields, errors and MCP tool. `/docs/mcp` says how to connect an AI app, with setup to copy, and lists the tools.
 - Every page is also markdown at the same address plus `.md`, and `/llms.txt` is the index of those.
 - Give each procedure a `title` in `expose()`. It is the heading here, and the name an AI app shows for the tool.
 - Give `scopes` in the spec as `{ 'books:read': 'See the books on your shelf' }` to explain them.
 - It is off by default because it is open to everybody: it shows each tool's texts, which otherwise only a connected app sees. A `hidden` procedure is not in it, nor is a tool with its own `.visible()`.
-- The pages run no script and load nothing from elsewhere, so they can share the address with your sign-in. For a console to try calls in, point Scalar or Swagger UI at `/openapi.json`, from another address.
+- Samples are made from your schemas. Give a field `examples` or a default to choose its value there.
+- The pages run one script of their own, for the copy buttons, and load nothing from elsewhere, so they can share the address with your sign-in. For a console to try calls in, point Scalar or Swagger UI at `/openapi.json`, from another address.
 
 How the pages look and what they print: [`@ts-pf/docs`, "Docs pages"](../docs/README.md#docs-pages).
 
