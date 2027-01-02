@@ -4,14 +4,30 @@ import {
   codeSpans,
   type Inline,
   type Item,
+  indexPath,
   type Page,
+  type Site,
 } from './model.js'
 
-/** `pages` are all of them: a link to a heading needs the headings of its page. */
-export function renderMarkdown(page: Page, pages: readonly Page[]): string {
-  const anchors = anchorsOf(pages)
+/** `anchors` are those of all pages: a link to a heading needs the headings of its page. */
+export function renderMarkdown(
+  page: Page,
+  site: Site,
+  anchors: Anchors,
+): string {
   const blocks = page.blocks.map((block) => renderBlock(block, anchors))
-  return `${[headingLine(1, page.title), ...blocks].join('\n\n')}\n`
+  return `${[headingLine(1, page.title), topLine(site), ...blocks].join('\n\n')}\n`
+}
+
+/** The way to everything else, for a reader who came in by a link or a search. */
+function topLine({ path, top }: Site): string {
+  const links = [
+    markdownLink('Index of these docs', indexPath(path)),
+    ...top.map(({ label, href, markdown = href }) =>
+      markdownLink(label, markdown),
+    ),
+  ]
+  return `> ${links.join(' | ')}`
 }
 
 function renderBlock(block: Block, anchors: Anchors): string {
@@ -63,15 +79,16 @@ function renderInline(inline: Inline, anchors: Anchors): string {
   if (typeof inline === 'string') return markdownText(inline)
   if ('code' in inline) return codeSpan(inline.code)
   if ('href' in inline) return markdownLink(inline.label, inline.href)
+  if (inline.markdown) return markdownLink(inline.label, inline.markdown)
   const address = `${inline.page}.md`
   const heading = inline.id && anchors.get(`${address}#${inline.id}`)
   return markdownLink(inline.label, heading || address)
 }
 
 /** By `<path>.md#<id>`, where a heading is in markdown, which makes anchors from texts. */
-type Anchors = ReadonlyMap<string, string>
+export type Anchors = ReadonlyMap<string, string>
 
-function anchorsOf(pages: readonly Page[]): Anchors {
+export function anchorsOf(pages: readonly Page[]): Anchors {
   return new Map(
     pages.flatMap(({ path, title, blocks }) => {
       const taken = new Set([slug(title)])

@@ -4,6 +4,7 @@ import {
   codeSpans,
   type Inline,
   type Item,
+  indexPath,
   type Page,
   type Site,
 } from './model.js'
@@ -21,6 +22,13 @@ export function renderHtml(page: Page, site: Site): string {
     const inner = path === page.path ? sectionLinks(page) : ''
     return `<li><a href="${escapeHtml(path)}"${current}>${renderInline(name)}</a>${inner}</li>`
   })
+  const top = [
+    ...site.top,
+    { label: 'llms.txt', href: indexPath(site.path) },
+  ].map(({ label, href }) => {
+    const current = href === page.path ? ' aria-current="page"' : ''
+    return `<a href="${escapeHtml(href)}"${current}>${escapeHtml(label)}</a>`
+  })
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -30,11 +38,12 @@ export function renderHtml(page: Page, site: Site): string {
 <title>${escapeHtml(title)}</title>
 <link rel="stylesheet" href="${escapeHtml(site.path)}/style.css">
 <link rel="alternate" type="text/markdown" href="${escapeHtml(page.path)}.md">
-<link rel="describedby" type="text/plain" href="${escapeHtml(site.path)}/llms.txt">
+<link rel="describedby" type="text/plain" href="${escapeHtml(indexPath(site.path))}">
 <script src="${escapeHtml(site.path)}/copy.js" type="module"></script>
 </head>
 <body>
-<header><a href="${escapeHtml(site.path)}">${renderInline(site.title)}</a> <a href="#/pages">All pages</a></header>
+<header><a href="${escapeHtml(site.path)}">${renderInline(site.title)}</a>
+<nav aria-label="Reference"><a href="#/pages">All pages</a> ${top.join(' ')}</nav></header>
 <div>
 <main>
 <h1>${renderInline(page.title)}</h1>

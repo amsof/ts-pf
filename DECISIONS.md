@@ -257,7 +257,11 @@ A public API needs documentation people can read, and an `llms.txt` for AI apps.
 - **Text is plain.** Descriptions are written for models and for OpenAPI too, so only `` `code` `` is markup. Rendering markdown from a contract would need a parser and a sanitizer.
 - **Tools are described by `@ts-pf/mcp`** (`describeTools()`), as a client sees them. A tool with its own `.visible()` is left out: without a caller, nobody can say who may see it.
 - **Opt-in.** Tool texts were visible to connected apps only, so an upgrade must not publish them.
-- **No colors or logo.** Sections and links are content; a look of one's own is a site of one's own, fed from the markdown.
+- **`llms.txt` as a tree, not `sitemap.xml`.** An agent should not read an API to find one call. A sitemap has addresses and no words, so it can't say which page to open; the `llms.txt` format has both, may sit at any path, and is what agents ask for. Each call has a markdown page, and the index links it with one line. Past 20,000 characters (about 5,000 tokens) the index links areas, each with an index of its own, because agents pay for the index on each read and their tools cut long files off silently. On a sample of 300 calls, finding and reading one took 25,000 characters before this and 9,000 after. Every markdown page links the index at its top, for agents that arrive by search. There is no `llms-full.txt`: that is the whole API at once.
+- **Call pages are markdown only.** People scan an area and use the browser's search, and a second HTML page per call would compete with it in search engines.
+- **MCP and OpenAPI are at the top of every page.** They are other ways to use the whole API, not parts of it, and in a list of areas nobody finds them.
+- **Greys only.** Links in the text are underlined and not colored, so that the pages look like no one's brand and read as reference.
+- **No colors or logo of your own.** Sections and links are content; a look of one's own is a site of one's own, fed from the markdown.
 
 ## Process
 

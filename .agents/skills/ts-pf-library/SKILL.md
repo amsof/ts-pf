@@ -128,14 +128,15 @@ packages/docs/src/
   catalog.ts          catalog(); protocolErrors derived from ProtocolErrorCode + PROTOCOL_HTTP_STATUS (no local table); requireDescription (after filter; description or summary, non-blank; one Error listing every key) expand → CatalogExpand (fields as output schemas; omitted with schemas: false).
   pages.ts            `./pages` entry: docsPages + types
   pages/docs-pages.ts docsPages(): options, checks, the address → { body, headers } map
-  pages/content.ts    what the pages say: overview, one per area (first path segment), MCP tools; DocsTool is structural (mcp is not a dependency)
+  pages/content.ts    what the pages say: overview, MCP tools, one per area (first path segment) with its calls as pages of their own (markdown only), the top links; DocsTool is structural (mcp is not a dependency)
   pages/model.ts      Page / Block / Item / Inline, the one model HTML and markdown are printed from
   pages/schema-items.ts JSON Schema → nested fields with notes; a $def used again is named by where it was described
   pages/samples.ts    JSON Schema → a value that fits, to paste: examples, default, else a filler by type; undefined for a file or a stream
   pages/audit-samples.ts auditSamples(): each request sample against its own input schema, for a test
   pages/snippets.ts   curl, `claude mcp add`, .mcp.json: shell quoting, `<access token>` → $ACCESS_TOKEN
   pages/json-schema.ts resolveRef, isRecord
-  pages/html.ts / markdown.ts / llms-txt.ts / style.ts   the printers (all escaping is here) and the stylesheet; copy-script.ts is served as copy.js
+  pages/llms-txt.ts   the indexes: every call, or only areas when that is too long; one per area
+  pages/html.ts / markdown.ts / style.ts   the printers (all escaping is here) and the stylesheet; copy-script.ts is served as copy.js
 packages/openapi/src/
   index.ts            openapi, OpenAPIOptions, OpenAPIDocument
   openapi.ts          document assembly: resolveProfile, streams: 'omit' catalog filter, protocol / shared error components (or shared-errors.ts), one path per procedure (or an x-ts-pf-streams entry), hoister.finish() → data component names, catalogHash → info, applySchemaPasses

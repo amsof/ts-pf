@@ -35,6 +35,7 @@ import { docsPages } from '@ts-pf/docs/pages'
 const pages = docsPages(catalog(contract, { prefix: '/rpc' }), {
   title: 'Planet API',
   url: 'https://api.example.com',
+  openapi: '/openapi.json', // only if you serve one
 })
 export function serveDocs(request: Request) {
   const page = pages.get(new URL(request.url).pathname)
@@ -42,7 +43,7 @@ export function serveDocs(request: Request) {
 }
 ```
 
-Addresses: `/docs`, `/docs/api/<first path segment>`, `/docs/mcp` (with `mcp: { url, name?, tools: describeTools(toolset) }`), each also with `.md`; `/llms.txt`, `/docs/llms.txt`, `/docs/style.css`, `/docs/copy.js` (the copy buttons, the only script). Move them with `path`. Headings are `docs({ title })`, or else the path; an area's is its path segment, or `areas: { faqs: 'FAQs' }` (an unknown area throws). Every text is plain text with `` `code` `` spans, never markdown or HTML. Each call has a `curl` and a JSON answer made from its schemas (not for files, streams or what has no JSON Schema): give a field `examples` or a default to choose its value there, and mark what the caller fills in with `<…>` in `requestHeaders` (`'Bearer <token>'` → `$TOKEN`). In a test, `expect(await auditSamples(contract)).toEqual([])`: it finds requests that break a rule JSON Schema can't carry (`.refine()`); fix them with `examples`. With `@ts-pf/public-api`, don't call it: pass `docs: {}`.
+Addresses: `/docs`, `/docs/api/<first path segment>`, `/docs/mcp` (with `mcp: { url, name?, tools: describeTools(toolset) }`), each also with `.md`; `/docs/api/<area>/<call>.md` (one call); `/llms.txt`, `/docs/llms.txt`, `/docs/api/<area>/llms.txt` (the indexes: every call, or only the areas when that is over 20,000 characters), `/docs/style.css`, `/docs/copy.js` (the copy buttons, the only script). Move them with `path`. `mcp` and `openapi` are linked at the top of every page: don't repeat them in `links`. An index line is the title and the first sentence of `summary` or `description`, so make that sentence tell the call from its neighbours. Headings are `docs({ title })`, or else the path; an area's is its path segment, or `areas: { faqs: 'FAQs' }` (an unknown area throws). Every text is plain text with `` `code` `` spans, never markdown or HTML. Each call has a `curl` and a JSON answer made from its schemas (not for files, streams or what has no JSON Schema): give a field `examples` or a default to choose its value there, and mark what the caller fills in with `<…>` in `requestHeaders` (`'Bearer <token>'` → `$TOKEN`). In a test, `expect(await auditSamples(contract)).toEqual([])`: it finds requests that break a rule JSON Schema can't carry (`.refine()`); fix them with `examples`. With `@ts-pf/public-api`, don't call it: pass `docs: {}`.
 
 ## API
 

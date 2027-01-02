@@ -58,14 +58,19 @@ function inputOf(schema: unknown) {
 }
 
 describe('docsPages', () => {
-  it('gives each area a page, as HTML and as markdown, and an index', () => {
+  it('gives each area a page and an index, and each call a page as markdown', () => {
     expect([...pages().all.keys()]).toEqual([
       '/docs',
       '/docs.md',
       '/docs/api/planets',
+      '/docs/api/planets/find.md',
+      '/docs/api/planets/list.md',
       '/docs/api/planets.md',
+      '/docs/api/planets/llms.txt',
       '/docs/api/starMaps',
+      '/docs/api/starMaps/draw.md',
       '/docs/api/starMaps.md',
+      '/docs/api/starMaps/llms.txt',
       '/docs/style.css',
       '/docs/copy.js',
       '/llms.txt',
@@ -153,24 +158,31 @@ Answer:
     const { at } = pages(contract, {
       description: 'About\nplanets.',
       url: 'https://api.example.com',
-      links: [
-        { label: 'OpenAPI', href: '/openapi.json' },
-        { label: 'Help', href: 'mailto:help@example.com' },
-      ],
+      openapi: '/openapi.json',
+      mcp: { url: 'https://api.example.com/mcp', tools: [] },
+      links: [{ label: 'Help', href: 'mailto:help@example.com' }],
     })
     expect(at('/llms.txt')).toBe(`# Planet API
 
 > About planets.
 
-## Documentation
+Start with the overview: how to make a call, and the errors every call can give. Each call below has a short page of its own, so open only those you need.
 
-- [Planet API](<https://api.example.com/docs.md>): How to call it, and the errors every call can give
-- [Planets](<https://api.example.com/docs/api/planets.md>): Find a planet, planets.list
-- [Star maps](<https://api.example.com/docs/api/starMaps.md>): starMaps.draw
+- [Overview](<https://api.example.com/docs.md>): How to call it, and the errors every call can give
+- [MCP](<https://api.example.com/docs/mcp.md>): The same API as 0 tools for AI apps, at \`https://api.example.com/mcp\`
+- [OpenAPI](<https://api.example.com/openapi.json>): Every call in one document, for API tools and code generators. To look up a call, its page is much shorter
+
+## Planets
+
+- [Find a planet](<https://api.example.com/docs/api/planets/find.md>): One planet
+- [planets.list](<https://api.example.com/docs/api/planets/list.md>): All
+
+## Star maps
+
+- [starMaps.draw](<https://api.example.com/docs/api/starMaps/draw.md>): Draws a map
 
 ## More
 
-- [OpenAPI](<https://api.example.com/openapi.json>)
 - [Help](<mailto:help@example.com>)
 `)
     expect(at('/docs/llms.txt')).toBe(at('/llms.txt'))
@@ -198,7 +210,7 @@ Answer:
   it('takes the heading of an area, and refuses one that is not there', () => {
     const { at } = pages(contract, { areas: { starMaps: 'Maps of the sky' } })
     expect(at('/docs/api/starMaps.md')).toContain('# Maps of the sky\n')
-    expect(at('/llms.txt')).toContain('[Maps of the sky](')
+    expect(at('/llms.txt')).toContain('## Maps of the sky\n')
     expect(() => pages(contract, { areas: { starmaps: 'x' } })).toThrow(
       'no call starts with area "starmaps"',
     )
@@ -242,6 +254,135 @@ Answer:
   })
 })
 
+describe('the way around a large API', () => {
+  const large = (areas: number, calls: number) => {
+    const call = procedure.meta(
+      docs({
+        title: 'Do it',
+        description: `Does ${'one '.repeat(40)}thing. And more.`,
+      }),
+    )
+    const of = (count: number, name: string, value: unknown) =>
+      Object.fromEntries(
+        Array.from({ length: count }, (_, index) => [`${name}${index}`, value]),
+      )
+    return pages(router(of(areas, 'area', of(calls, 'call', call)) as never))
+  }
+
+  it('names every call while the index stays short, and else the areas', () => {
+    expect(large(2, 5).at('/llms.txt')).toContain(
+      '(</docs/api/area1/call4.md>)',
+    )
+
+    const byArea = large(10, 30).at('/llms.txt')
+    expect(byArea.length).toBeLessThan(20_000)
+    expect(byArea).not.toContain('call4.md')
+    expect(byArea).toContain('- [Area9](</docs/api/area9/llms.txt>): Do it, Do')
+
+    const byCount = large(40, 100).at('/llms.txt')
+    expect(byCount.length).toBeLessThan(20_000)
+    expect(byCount).toContain(
+      '- [Area9](</docs/api/area9/llms.txt>): 100 calls',
+    )
+  })
+
+  it('gives an area an index of its calls, with a line on each', () => {
+    const body = large(1, 2).at('/docs/api/area0/llms.txt')
+    expect(body).toContain('- [All areas](</docs/llms.txt>)')
+    const [, note] = /call1\.md>\): (.*)/.exec(body) ?? []
+    expect(note).toMatch(/^Does one .* one …$/)
+  })
+
+  it('puts on the page of a call all that the area says about it', () => {
+    const errors = { GONE: { message: 'No more.' } }
+    const call = procedure.input(z.object({ id: z.string() })).errors(errors)
+    const { at } = pages(router({ a: { b: call, c: call }, d: procedure }))
+    const body = at('/docs/api/a/c.md')
+    expect(body).toMatch(/^# a\.c\n\n> \[Index of these docs\]/)
+    expect(body).toContain('Part of [A](</docs/api/a/llms.txt>).')
+    expect(body).toContain('- `id` `string`, required')
+    expect(body).toContain('"code": "GONE"')
+    expect(body).not.toContain('a/b')
+  })
+
+  it('keeps one page for a call that is an area by itself', () => {
+    const { all, at } = pages(
+      router({ health: procedure, a: { b: procedure } }),
+    )
+    expect(at('/docs/api/health.md')).toContain('# Health\n')
+    expect(at('/docs/api/health/llms.txt')).toContain('(</docs/api/health.md>)')
+    expect(at('/docs/api/health/llms.txt')).not.toContain('All of this area')
+    expect(all.has('/docs/api/health/health.md')).toBe(false)
+  })
+
+  it('takes the line on a call from its first sentence, or its summary', () => {
+    const note = (meta: Parameters<typeof docs>[0]) => {
+      const source = router({ a: { b: procedure.meta(docs(meta as never)) } })
+      return /b\.md>\): (.*)/.exec(pages(source).at('/llms.txt'))?.[1]
+    }
+    expect(note({ description: 'Deep, e.g. this one. More.' })).toBe(
+      'Deep, e.g. this one',
+    )
+    expect(note({ description: 'Long. More.', summary: 'Short.' })).toBe(
+      'Short',
+    )
+    expect(note({ description: 'Long.', summary: ' ' })).toBe('Long')
+  })
+
+  it('leads straight to the call of an area that has one', () => {
+    const body = large(300, 1).at('/llms.txt')
+    expect(body).toContain('- [Do it](</docs/api/area9/call0.md>): Does one')
+  })
+
+  it('marks a deprecated call in the index', () => {
+    const old = procedure.meta(docs({ description: 'Old.', deprecated: true }))
+    expect(pages(router({ a: { b: old } })).at('/llms.txt')).toContain(
+      '(</docs/api/a/b.md>): Deprecated. Old',
+    )
+  })
+
+  it('has every file it links to', () => {
+    const tool = {
+      name: 'x',
+      description: '',
+      inputSchema: {},
+      effect: 'read' as const,
+      path: 'starMaps.draw',
+    }
+    const source = router({ ...contract, health: procedure })
+    const mcp = { url: 'https://x.example/mcp', tools: [tool] }
+    const { all } = pages(source, { mcp })
+    for (const { body } of all.values()) {
+      for (const [, href = ''] of body.matchAll(
+        /(?:href="|\]\(<)(\/[^"#>]*)/g,
+      )) {
+        expect([...all.keys()]).toContain(href)
+      }
+    }
+  })
+
+  it('links MCP and OpenAPI at the top of every page', () => {
+    const { all, at } = pages(contract, {
+      openapi: '/openapi.json',
+      mcp: { url: 'https://x.example/mcp', tools: [] },
+    })
+    for (const [path, { body }] of all) {
+      if (path.endsWith('.md')) {
+        expect(body.split('\n')[2]).toBe(
+          '> [Index of these docs](</docs/llms.txt>) | [MCP](</docs/mcp.md>) | [OpenAPI](</openapi.json>)',
+        )
+      }
+    }
+    const [header] = /<header>[\s\S]*<\/header>/.exec(at('/docs/mcp')) ?? []
+    expect(header).toContain('<a href="/docs/mcp" aria-current="page">MCP</a>')
+    expect(header).toContain('<a href="/openapi.json">OpenAPI</a>')
+    expect(pages().at('/docs')).not.toMatch(/>MCP<|>OpenAPI</)
+    for (const openapi of ['javascript:x', 'mailto:a@example.com']) {
+      expect(() => pages(contract, { openapi })).toThrow(/is not /)
+    }
+  })
+})
+
 describe('HTML pages', () => {
   it('links its markdown, its index and its stylesheet, and runs only its own script', () => {
     const page = pages().all.get('/docs/api/planets')
@@ -269,7 +410,8 @@ it('keeps a label a label, and its code code', () => {
     pages: procedure,
   })
   const { at } = pages(source, { title: 'T] `y`' })
-  expect(at('/llms.txt')).toContain('[T\\] `y`](</docs.md>)')
+  expect(at('/llms.txt')).toContain('# T] `y`\n')
+  expect(at('/docs/api/a.md')).toContain('[T\\] `y`](</docs.md>)')
   expect(at('/docs/api/a.md')).toContain('## Get `x` e] f \\#\n')
   expect(at('/docs/api/a')).toContain('>Get <code>x</code> e] f #</a></h2>')
   expect(at('/docs/api/pages').match(/id="pages"/g)).toHaveLength(1)
@@ -801,7 +943,7 @@ describe('MCP tools', () => {
     mcp: { url: 'https://api.example.com/mcp', text: 'Sign in.', tools },
   })
 
-  it('links to the right one of two headings with one text', () => {
+  it('links a tool to its call: to its page, and in HTML to its heading', () => {
     const call = procedure.meta(docs({ title: 'Output  of it' }))
     const source = router({ a: { b: call, c: call } })
     const tool = (path: string) => ({
@@ -812,9 +954,10 @@ describe('MCP tools', () => {
       path,
     })
     const mcp = { url: 'https://x.example', tools: [tool('a.b'), tool('a.c')] }
-    const body = pages(source, { mcp }).at('/docs/mcp.md')
-    expect(body).toContain('(</docs/api/a.md#output-of-it>)')
-    expect(body).toContain('(</docs/api/a.md#output-of-it-1>)')
+    const { at } = pages(source, { mcp })
+    expect(at('/docs/mcp.md')).toContain('(</docs/api/a/b.md>)')
+    expect(at('/docs/mcp.md')).toContain('(</docs/api/a/c.md>)')
+    expect(at('/docs/mcp')).toContain('href="/docs/api/a#a%2Fc"')
   })
 
   it('names the server in a way the command takes', () => {
@@ -839,7 +982,7 @@ describe('MCP tools', () => {
     )
     expect(body).toContain('"url": "https://api.example.com/mcp"')
     expect(body).toContain(
-      '- `planets_find` [Find a planet](</docs/api/planets.md#find-a-planet>): Only reads',
+      '- `planets_find` [Find a planet](</docs/api/planets/find.md>): Only reads',
     )
     expect(body).toContain(`## Sky report
 

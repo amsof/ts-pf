@@ -63,6 +63,7 @@ const pages = docsPages(catalog(contract, { prefix: '/rpc' }), {
   title: 'Planet API',
   description: 'Find planets and name them.',
   url: 'https://api.example.com',
+  openapi: '/openapi.json', // if you serve one
 })
 
 export function serveDocs(request: Request): Response | null {
@@ -77,10 +78,14 @@ export function serveDocs(request: Request): Response | null {
 | `/docs/api/<area>` | The calls that start with this path segment: a `curl` command, a sample answer and its own errors to copy, and input and output field by field |
 | `/docs/mcp` | How to connect an AI app, with setup to copy for Claude Code, and the MCP tools, when you give them |
 | each of these with `.md` | The same page as markdown |
-| `/llms.txt` and `/docs/llms.txt` | The index an AI app reads first ([llmstxt.org](https://llmstxt.org)), linking to the markdown |
+| `/docs/api/<area>/<call>.md` | One call, with all the area page says about it. Only as markdown |
+| `/llms.txt` and `/docs/llms.txt` | The index an AI app reads first ([llmstxt.org](https://llmstxt.org)) |
+| `/docs/api/<area>/llms.txt` | The same for one area |
 | `/docs/style.css`, `/docs/copy.js` | The stylesheet of the HTML pages, and the script of their copy buttons |
 
 - Render once, at start. A new procedure is in every form with no docs edit, and a `hidden` one in none.
+- An AI app finds and reads a call in two or three files, and never has to read a whole area. `llms.txt` links every call, with the first sentence of its `summary` or `description`; past 20,000 characters it links the areas instead, and each area's own `llms.txt` links its calls. Each call then has a page to itself.
+- MCP (with `mcp`) and the OpenAPI document (with `openapi`) are linked at the top of every page and of `llms.txt`.
 - Headings come from `docs({ title })`, or else the path. Texts come from `description`, or else `summary`, and from the descriptions in your schemas. They are plain text: only `` `code` `` is markup, and anything else is shown as written.
 - Samples are made from your schemas. Put `examples` (`.meta({ examples: ['Dune'] })` in Zod) or a default on a field to choose its value; without one it is a plain filler such as `"string"`. A request has the required fields, and the optional ones with an example or a default. A filler can miss a rule that only your code knows, a `pattern` that is more than a prefix or a length, or `uniqueItems`: give such a field an example. There is no sample where JSON can't carry the value, or the schema has no JSON Schema: a file, a stream, `z.date()`. A boolean is `false`, so that a pasted request switches nothing on.
 - Schemas can have rules that JSON Schema can't carry, such as a `.refine()` over two fields. `auditSamples(contract)`, from the same entry point, checks each request against its input schema and lists what does not fit, as `{ path, message }`. Expect `[]` in a test, and fix a finding with `examples`.
@@ -88,7 +93,7 @@ export function serveDocs(request: Request): Response | null {
 - The HTML runs one script, a few lines for the copy buttons, and loads nothing from elsewhere. Its headers keep every inline script and every other origin out, so it can share an address with a sign-in. Without the script the pages are complete, and have no buttons.
 - Everything in the catalog's schemas and in these options becomes public. Filter the catalog first if some of it should not be.
 
-Options: `title`, `description`, `path` (default `/docs`), `url` (the origin, for the samples and absolute links), `requestHeaders` (shown in the samples; `Bearer <access token>` becomes `Bearer $ACCESS_TOKEN` in a command), `areas` (headings where the path says too little: `{ faqs: 'FAQs' }`; an area with no call in the catalog throws), `sections` (`{ title, text?, items?: { name, text? }[] }`), `links` (`{ label, href }`), `mcp` (`{ url, name?, text?, tools }`, with `name` what the setup samples call the server (default: from the title), and `tools` from [`describeTools()`](../mcp) in `@ts-pf/mcp`), and `factsOf(procedure)` (`{ effect?, permission?, retryKey? }`, read from your own meta).
+Options: `title`, `description`, `path` (default `/docs`), `url` (the origin, for the samples and absolute links), `requestHeaders` (shown in the samples; `Bearer <access token>` becomes `Bearer $ACCESS_TOKEN` in a command), `areas` (headings where the path says too little: `{ faqs: 'FAQs' }`; an area with no call in the catalog throws), `sections` (`{ title, text?, items?: { name, text? }[] }`), `links` (`{ label, href }`), `openapi` (the address of the document: `https:` or on the same origin), `mcp` (`{ url, name?, text?, tools }`, with `name` what the setup samples call the server (default: from the title), and `tools` from [`describeTools()`](../mcp) in `@ts-pf/mcp`), and `factsOf(procedure)` (`{ effect?, permission?, retryKey? }`, read from your own meta).
 
 For a public API, [`@ts-pf/public-api`](../public-api) does all of this with `docs: {}`. For a console to try calls in, point Scalar or Swagger UI at your [OpenAPI document](../openapi). For a look of your own, feed the markdown pages to your site.
 

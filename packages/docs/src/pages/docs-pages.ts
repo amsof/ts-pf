@@ -1,16 +1,18 @@
 import type { CatalogProcedure, ProcedureCatalog } from '../types.js'
 import {
+  type Content,
   type DocsFacts,
   type DocsLink,
   type DocsSection,
   type DocsTool,
   pagesOf,
+  topLinks,
 } from './content.js'
 import { COPY_SCRIPT } from './copy-script.js'
 import { CONTENT_SECURITY_POLICY, renderHtml } from './html.js'
-import { renderLlmsTxt } from './llms-txt.js'
-import { renderMarkdown } from './markdown.js'
-import type { Site } from './model.js'
+import { renderAreaIndex, renderLlmsTxt } from './llms-txt.js'
+import { anchorsOf, renderMarkdown } from './markdown.js'
+import { indexPath, type Page, type Site } from './model.js'
 import { STYLE } from './style.js'
 
 export type DocsPagesOptions = {
@@ -34,7 +36,12 @@ export type DocsPagesOptions = {
   sections?: readonly DocsSection[]
   links?: readonly DocsLink[]
   /**
-   * Adds a page of MCP tools, and to each call its tool. `name` is what the
+   * Where the OpenAPI document is: `https:` or an address on the same origin,
+   * such as `/openapi.json`. Linked at the top of every page.
+   */
+  openapi?: string
+  /**
+   * Adds a page of MCP tools, and to each call its tool, and links the page at the top of every other. `name` is what the
    * setup samples call the server; default: made from the title.
    */
   mcp?: {
@@ -55,7 +62,8 @@ export type DocsPage = {
 
 /**
  * A catalog as documentation, by address: HTML pages, the same pages as
- * markdown (`.md`), and `llms.txt`, with samples to copy. Render it once at start. It serves
+ * markdown (`.md`), each call as a markdown page of its own, and the `llms.txt`
+ * that leads to those, with samples to copy. Render it once at start. It serves
  * nothing: look a request's `pathname` up in the map.
  */
 export function docsPages(
@@ -68,6 +76,14 @@ export function docsPages(
     throw new Error(`docsPages(): path "${path}" is not like "/docs"`)
   }
   for (const { href } of links) assertLink(href)
+  if (options.openapi !== undefined) {
+    assertLink(options.openapi)
+    if (options.openapi.startsWith('mailto:')) {
+      throw new Error(
+        `docsPages(): openapi "${options.openapi}" is not the address of a document`,
+      )
+    }
+  }
 
   const known = new Set(catalog.procedures.map(({ path: [area] }) => area))
   for (const area of Object.keys(options.areas ?? {})) {
@@ -76,7 +92,7 @@ export function docsPages(
     }
   }
 
-  const pages = pagesOf(catalog, {
+  const content: Content = {
     title,
     description,
     path,
@@ -86,9 +102,14 @@ export function docsPages(
     areas: options.areas ?? {},
     sections: options.sections ?? [],
     factsOf: options.factsOf ?? (() => ({})),
+    ...(options.openapi && { openapi: options.openapi }),
     ...(options.mcp && { mcp: options.mcp }),
-  })
-  const site: Site = { title, path, pages }
+  }
+  const pages = pagesOf(catalog, content)
+  const site: Site = { title, path, pages, top: topLinks(content) }
+  const anchors = anchorsOf(pages)
+  const markdown = (page: Page) =>
+    file('text/markdown', renderMarkdown(page, site, anchors))
   const index = file(
     'text/plain',
     renderLlmsTxt(site, { description, url, links }),
@@ -101,13 +122,26 @@ export function docsPages(
           'content-security-policy': CONTENT_SECURITY_POLICY,
         }),
       ],
-      [`${page.path}.md`, file('text/markdown', renderMarkdown(page, pages))],
+      ...(page.calls ?? []).map((call): [string, DocsPage] => [
+        `${call.path}.md`,
+        markdown(call),
+      ]),
+      // After its calls: a call that is an area by itself has the same address.
+      [`${page.path}.md`, markdown(page)],
+      ...(page.calls
+        ? [
+            [
+              indexPath(page.path),
+              file('text/plain', renderAreaIndex(page, site, url)),
+            ] as [string, DocsPage],
+          ]
+        : []),
     ]),
     [`${path}/style.css`, file('text/css', STYLE)],
     [`${path}/copy.js`, file('text/javascript', COPY_SCRIPT)],
     // The root is where a tool looks first; beside the pages it is theirs alone.
     ['/llms.txt', index],
-    [`${path}/llms.txt`, index],
+    [indexPath(path), index],
   ])
 }
 

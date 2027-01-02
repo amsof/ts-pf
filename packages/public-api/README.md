@@ -130,7 +130,8 @@ const api = createPublicApi(app, {
 ```
 
 - `/docs` says how to make a call, where to get a token (from `authorizationServers`), what each permission allows and which errors every call can give. `/docs/api/<area>` has each call with a `curl` command and a sample answer to copy, its permission, fields, errors and MCP tool. `/docs/mcp` says how to connect an AI app, with setup to copy, and lists the tools.
-- Every page is also markdown at the same address plus `.md`, and `/llms.txt` is the index of those.
+- Every page is also markdown at the same address plus `.md`, and each call has a markdown page of its own. `/llms.txt` leads an AI app to the call it needs in two or three files.
+- The MCP page and `/openapi.json` are linked at the top of every page and of `/llms.txt`. With a `path` of your own there is no OpenAPI link, unless you serve the document of that version yourself (from `spec.openapi(url)`, and not under `/v1/`, where every address needs a token) and name it: `docs: { path: '/docs/v1', openapi: '/openapi-v1.json' }`.
 - Give each procedure a `title` in `expose()`. It is the heading here, and the name an AI app shows for the tool.
 - Give `scopes` in the spec as `{ 'books:read': 'See the books on your shelf' }` to explain them.
 - It is off by default because it is open to everybody: it shows each tool's texts, which otherwise only a connected app sees. A `hidden` procedure is not in it, nor is a tool with its own `.visible()`.
