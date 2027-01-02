@@ -76,7 +76,14 @@ export function docsPages(
     throw new Error(`docsPages(): path "${path}" is not like "/docs"`)
   }
   for (const { href } of links) assertLink(href)
-  if (options.openapi !== undefined) assertLink(options.openapi)
+  if (options.openapi !== undefined) {
+    assertLink(options.openapi)
+    if (options.openapi.startsWith('mailto:')) {
+      throw new Error(
+        `docsPages(): openapi "${options.openapi}" is not the address of a document`,
+      )
+    }
+  }
 
   const known = new Set(catalog.procedures.map(({ path: [area] }) => area))
   for (const area of Object.keys(options.areas ?? {})) {

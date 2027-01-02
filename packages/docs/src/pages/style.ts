@@ -1,6 +1,6 @@
 /**
  * The one stylesheet. System fonts, so it needs nothing from elsewhere, and only
- * greys: links are underlined, not colored, so it looks like no one's brand.
+ * greys: links in the text are underlined, not colored, so it looks like no one's brand.
  */
 export const STYLE = `:root {
   color-scheme: light dark;

@@ -52,9 +52,12 @@ export function renderLlmsTxt(
     render('Then open the index of an area below: it links a page per call.', [
       '## Areas',
       areas
-        .map((area) =>
-          entry(url, area.title, indexPath(area.path), noteOf(area)),
-        )
+        .map((area) => {
+          const [only] = area.calls?.length === 1 ? area.calls : []
+          return only
+            ? entry(url, only.title, `${only.path}.md`, only.note)
+            : entry(url, area.title, indexPath(area.path), noteOf(area))
+        })
         .join('\n'),
     ])
 
@@ -65,13 +68,12 @@ export function renderLlmsTxt(
   if (full.length <= MAX_LENGTH) return full
   const titled = byArea(({ note }) => note)
   if (titled.length <= MAX_LENGTH) return titled
-  return byArea(({ calls = [] }) =>
-    calls.length === 1 ? '1 call' : `${calls.length} calls`,
-  )
+  return byArea(({ calls = [] }) => `${calls.length} calls`)
 }
 
 /** The index of one area. */
 export function renderAreaIndex(area: Page, site: Site, url: string): string {
+  const isOneCall = area.calls?.every(({ path }) => path === area.path)
   return `${[
     headingLine(1, `${area.title}: ${site.title}`),
     [
@@ -82,12 +84,16 @@ export function renderAreaIndex(area: Page, site: Site, url: string): string {
         'How to make a call, and the errors every call can give',
       ),
       entry(url, 'All areas', indexPath(site.path)),
-      entry(
-        url,
-        'All of this area on one page',
-        `${area.path}.md`,
-        'Long. Open it to use most of these calls',
-      ),
+      ...(isOneCall
+        ? []
+        : [
+            entry(
+              url,
+              'All of this area on one page',
+              `${area.path}.md`,
+              'Long. Open it to use most of these calls',
+            ),
+          ]),
     ].join('\n'),
     '## Calls',
     callList(area, url),

@@ -311,7 +311,27 @@ describe('the way around a large API', () => {
     )
     expect(at('/docs/api/health.md')).toContain('# Health\n')
     expect(at('/docs/api/health/llms.txt')).toContain('(</docs/api/health.md>)')
+    expect(at('/docs/api/health/llms.txt')).not.toContain('All of this area')
     expect(all.has('/docs/api/health/health.md')).toBe(false)
+  })
+
+  it('takes the line on a call from its first sentence, or its summary', () => {
+    const note = (meta: Parameters<typeof docs>[0]) => {
+      const source = router({ a: { b: procedure.meta(docs(meta as never)) } })
+      return /b\.md>\): (.*)/.exec(pages(source).at('/llms.txt'))?.[1]
+    }
+    expect(note({ description: 'Deep, e.g. this one. More.' })).toBe(
+      'Deep, e.g. this one',
+    )
+    expect(note({ description: 'Long. More.', summary: 'Short.' })).toBe(
+      'Short',
+    )
+    expect(note({ description: 'Long.', summary: ' ' })).toBe('Long')
+  })
+
+  it('leads straight to the call of an area that has one', () => {
+    const body = large(300, 1).at('/llms.txt')
+    expect(body).toContain('- [Do it](</docs/api/area9/call0.md>): Does one')
   })
 
   it('marks a deprecated call in the index', () => {
@@ -357,9 +377,9 @@ describe('the way around a large API', () => {
     expect(header).toContain('<a href="/docs/mcp" aria-current="page">MCP</a>')
     expect(header).toContain('<a href="/openapi.json">OpenAPI</a>')
     expect(pages().at('/docs')).not.toMatch(/>MCP<|>OpenAPI</)
-    expect(() => pages(contract, { openapi: 'javascript:x' })).toThrow(
-      /is not https:/,
-    )
+    for (const openapi of ['javascript:x', 'mailto:a@example.com']) {
+      expect(() => pages(contract, { openapi })).toThrow(/is not /)
+    }
   })
 })
 

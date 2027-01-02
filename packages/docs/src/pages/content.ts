@@ -590,10 +590,10 @@ const NOTE_LENGTH = 120
 
 /** Enough to tell a call from the others: its summary, or how its description starts. */
 function callNote({ docs }: CatalogProcedure): string {
-  const words = (docs?.summary || docs?.description || '')
+  const words = (docs?.summary?.trim() || docs?.description || '')
     .replace(/\s+/g, ' ')
     .trim()
-  const [sentence] = words.split(/(?<=[.!?]) /, 1)
+  const [sentence] = words.split(/(?<=[.!?]) (?!\p{Ll})/u, 1)
   const note = sentence ?? ''
   const short =
     note.length <= NOTE_LENGTH

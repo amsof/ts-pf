@@ -109,9 +109,9 @@ describe('docs', () => {
     expect(oldPage).toContain('/docs/v1/llms.txt')
     // The newer one answers that address.
     expect(oldPage).not.toContain('/openapi.json')
-    const own = api({ docs: { path: '/docs/v1', openapi: '/v1/openapi.json' } })
+    const own = api({ docs: { path: '/docs/v1', openapi: '/openapi-v1.json' } })
     expect(await (await get('/docs/v1', own))?.text()).toContain(
-      '<a href="/v1/openapi.json">OpenAPI</a>',
+      '<a href="/openapi-v1.json">OpenAPI</a>',
     )
   })
 })
